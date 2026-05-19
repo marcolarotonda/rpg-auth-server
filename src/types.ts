@@ -1,0 +1,9 @@
+import type { AuthService } from '@/auth/auth.types.js';
+import type { DbContainer } from '@/db/types.js';
+import type { UserRepo } from '@/db/user.repo.types.js';
+
+export type Container = {
+    dbContainer: DbContainer;
+    userRepo: UserRepo;
+    authService: AuthService;
+};
