@@ -12,7 +12,7 @@ import {
 export const users = pgTable('users', {
     id: serial().primaryKey(),
     userId: uuid('user_id').notNull().defaultRandom().unique(),
-    username: varchar({ length: 32 }).notNull().unique(),
+    email: varchar({ length: 32 }).notNull().unique(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')

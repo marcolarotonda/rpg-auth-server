@@ -1,14 +1,14 @@
 CREATE TABLE public.users (
 	id int8 GENERATED ALWAYS AS IDENTITY( INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START 1 CACHE 1 NO CYCLE) NOT NULL,
 	user_id uuid NOT NULL,
-	username varchar(32) NOT NULL,
+	email varchar(32) NOT NULL,
 	password_hash varchar(255) NOT NULL,
 	created_at timestamp DEFAULT now() NOT NULL,
 	updated_at timestamp DEFAULT now() NOT NULL,
 	last_login timestamp NULL,
 	CONSTRAINT users_pkey PRIMARY KEY (id),
 	CONSTRAINT users_user_id_key UNIQUE (user_id),
-	CONSTRAINT users_username_key UNIQUE (username)
+	CONSTRAINT users_username_key UNIQUE (email)
 );
 
 CREATE TABLE public.roles (

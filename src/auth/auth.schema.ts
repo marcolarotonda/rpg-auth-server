@@ -1,8 +1,8 @@
 import { Type } from 'typebox';
 
 export const LoginBodySchema = Type.Object({
-    username: Type.String({
-        minLength: 3,
+    email: Type.String({
+        format: 'email',
     }),
 
     password: Type.String({
@@ -19,9 +19,8 @@ const MessageSchema = Type.Object({
 });
 
 export const SignupBodySchema = Type.Object({
-    username: Type.String({
-        minLength: 3,
-        maxLength: 32,
+    email: Type.String({
+        format: 'email',
     }),
 
     password: Type.String({

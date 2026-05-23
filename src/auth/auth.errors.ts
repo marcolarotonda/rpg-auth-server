@@ -5,9 +5,9 @@ export class InvalidCredentialsError extends Error {
     }
 }
 
-export class UsernameAlreadyExistsError extends Error {
-    constructor(username: string) {
-        super(`username ${username} not available`);
-        this.name = 'UsernameAlreadyExistsError';
+export class EmailAlreadyExistsError extends Error {
+    constructor(email: string) {
+        super(`email ${email} already registered`);
+        this.name = 'EmailAlreadyExistsError';
     }
 }

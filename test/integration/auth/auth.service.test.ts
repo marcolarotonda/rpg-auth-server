@@ -1,6 +1,6 @@
 import {
+    EmailAlreadyExistsError,
     InvalidCredentialsError,
-    UsernameAlreadyExistsError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import type { AuthService } from '@/auth/auth.types.js';
@@ -67,41 +67,44 @@ afterEach(async () => {
 
 describe('signup', () => {
     it('create new user', async () => {
-        const signupInput = { username: 'username', password: 'password' };
+        const signupInput = { email: 'username', password: 'password' };
         await authService.signup(signupInput);
     });
 
-    it('throw UsernameAlreadyExist', async () => {
-        const signupInput = { username: 'username', password: 'password' };
+    it('throw EmailAlreadyExist', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
         await authService.signup(signupInput);
         await expect(authService.signup(signupInput)).rejects.toThrow(
-            UsernameAlreadyExistsError,
+            EmailAlreadyExistsError,
         );
     });
 });
 describe('login', () => {
     it('login successful', async () => {
-        const credentials = { username: 'username', password: 'password' };
+        const credentials = { email: 'email@mail.com', password: 'password' };
         await authService.signup(credentials);
         const token = await authService.login(credentials, () => 'token');
         expect(token).toEqual('token');
     });
     it('throw InvalidCredentialsError with wrong password', async () => {
-        const credentials = { username: 'username', password: 'password' };
+        const credentials = { email: 'email@mail.com', password: 'password' };
         await authService.signup(credentials);
         const wrongCredentails = {
-            username: 'username',
+            email: 'email@mail.com',
             password: 'wrong-password',
         };
         await expect(
             authService.login(wrongCredentails, () => 'token'),
         ).rejects.toThrow(InvalidCredentialsError);
     });
-    it('throw InvalidCredentialsError with wrong username', async () => {
-        const credentials = { username: 'username', password: 'password' };
+    it('throw InvalidCredentialsError with wrong email', async () => {
+        const credentials = {
+            email: 'email@mail.com',
+            password: 'password',
+        };
         await authService.signup(credentials);
         const wrongCredentails = {
-            username: 'wrong-username',
+            email: 'wrong-email@mail.com',
             password: 'password',
         };
         await expect(

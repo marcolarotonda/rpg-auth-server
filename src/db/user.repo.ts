@@ -6,11 +6,11 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
     return {
-        getUserByUsername: (
+        getUserByEmail: (
             username: string,
         ): Promise<UserWithRoles | undefined> => {
             return db.query.users.findFirst({
-                where: (users) => eq(users.username, username),
+                where: (user) => eq(user.email, username),
                 with: {
                     userRoles: {
                         with: {

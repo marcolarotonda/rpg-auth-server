@@ -1,7 +1,7 @@
 import build from '@/app.js';
 import {
+    EmailAlreadyExistsError,
     InvalidCredentialsError,
-    UsernameAlreadyExistsError,
 } from '@/auth/auth.errors.js';
 import { apiUrl } from '@/const.js';
 import type { Container } from '@/types.js';
@@ -37,12 +37,24 @@ describe('login', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
-            body: { username: 'username', password: 'password' },
+            body: { email: 'user@mail.com', password: 'password' },
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ token: 'jwt-token' });
     });
-    it('400 when missing username', async () => {
+    it('400 when username is not email', async () => {
+        console.log(`fastify app: ${app}`);
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/login'),
+            body: { email: 'username', password: 'password' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/email must match format "email"',
+        });
+    });
+    it('400 when missing email', async () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
@@ -50,14 +62,14 @@ describe('login', () => {
         });
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
-            message: "body must have required property 'username'",
+            message: "body must have required property 'email'",
         });
     });
     it('400 when missing password', async () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
-            body: { username: 'username' },
+            body: { email: 'user@mail.com' },
         });
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
@@ -69,7 +81,10 @@ describe('login', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
-            body: { username: 'invalid-user', password: 'invalid-password' },
+            body: {
+                email: 'invalid-user@mail.com',
+                password: 'invalid-password',
+            },
         });
         expect(response.statusCode).toBe(401);
         expect(response.json()).toEqual({ message: 'invalid credentials' });
@@ -80,23 +95,37 @@ describe('signup', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/signup'),
-            body: { username: 'username', password: 'password' },
+            body: { email: 'user@mail.com', password: 'password' },
         });
         expect(response.statusCode).toBe(201);
         expect(response.json()).toEqual({ message: 'User created' });
     });
-    it('409 when username already exists', async () => {
+    it('400 when email is not email', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/signup'),
+            body: { email: 'username', password: 'password' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/email must match format "email"',
+        });
+    });
+    it('409 when email already exists', async () => {
         mockAuthService.signup.mockRejectedValue(
-            new UsernameAlreadyExistsError('duplicate-username'),
+            new EmailAlreadyExistsError('duplicate-email'),
         );
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/signup'),
-            body: { username: 'duplicate-username', password: 'password' },
+            body: {
+                email: 'duplicate-email@mail.com',
+                password: 'password',
+            },
         });
         expect(response.statusCode).toBe(409);
         expect(response.json()).toEqual({
-            message: 'username duplicate-username not available',
+            message: 'email duplicate-email already registered',
         });
     });
 });

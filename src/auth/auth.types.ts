@@ -3,7 +3,7 @@ import type Type from 'typebox';
 
 export type JwtClaims = {
     userId: string;
-    username: string;
+    email: string;
     roles: string[];
 };
 

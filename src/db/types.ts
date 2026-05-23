@@ -6,7 +6,7 @@ export type NewUser = typeof users.$inferInsert;
 export type UserWithRoles = {
     id: number;
     userId: string;
-    username: string;
+    email: string;
     passwordHash: string;
     createdAt: Date;
     updatedAt: Date;

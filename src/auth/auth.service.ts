@@ -1,6 +1,6 @@
 import {
+    EmailAlreadyExistsError,
     InvalidCredentialsError,
-    UsernameAlreadyExistsError,
 } from '@/auth/auth.errors.js';
 import type {
     AuthService,
@@ -20,8 +20,8 @@ export function createAuthService(userRepo: UserRepo): AuthService {
             loginInput: LoginBody,
             jwtSign: SignJwt,
         ): Promise<string> => {
-            const { username, password } = loginInput;
-            const user = await userRepo.getUserByUsername(username);
+            const { email: email, password } = loginInput;
+            const user = await userRepo.getUserByEmail(email);
             if (!user || !(await verifyPassword(password, user.passwordHash))) {
                 throw new InvalidCredentialsError();
             }
@@ -30,14 +30,14 @@ export function createAuthService(userRepo: UserRepo): AuthService {
             return token;
         },
         signup: async (signupInput: SignupBody): Promise<void> => {
-            const { username, password } = signupInput;
-            const user = await userRepo.getUserByUsername(username);
+            const { email: email, password } = signupInput;
+            const user = await userRepo.getUserByEmail(email);
             if (user) {
-                throw new UsernameAlreadyExistsError(username);
+                throw new EmailAlreadyExistsError(email);
             }
             const newUser = {
                 userId: randomUUID().toString(),
-                username: username,
+                email: email,
                 passwordHash: await encryptPassword(password),
             };
             await userRepo.insertUser(newUser);
@@ -48,7 +48,7 @@ export function createAuthService(userRepo: UserRepo): AuthService {
 function toJwtClaims(user: UserWithRoles): JwtClaims {
     return {
         userId: user.userId,
-        username: user.username,
+        email: user.email,
         roles: user.userRoles.map((userRole) => userRole.role.roleKey),
     };
 }

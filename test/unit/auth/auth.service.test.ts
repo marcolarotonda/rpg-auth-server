@@ -1,6 +1,6 @@
 import {
     InvalidCredentialsError,
-    UsernameAlreadyExistsError,
+    EmailAlreadyExistsError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import type { LoginBody, SignJwt, SignupBody } from '@/auth/auth.types.js';
@@ -9,7 +9,7 @@ import bcrypt from 'bcryptjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRepo = {
-    getUserByUsername: vi.fn(),
+    getUserByEmail: vi.fn(),
     insertUser: vi.fn(),
 };
 
@@ -31,7 +31,7 @@ describe('login', () => {
     let loginInput: LoginBody;
     let jwtSign: SignJwt;
     beforeEach(async () => {
-        loginInput = { username: 'username', password: 'password' };
+        loginInput = { email: 'username', password: 'password' };
         jwtSign = vi.fn(() => 'token');
     });
 
@@ -41,19 +41,19 @@ describe('login', () => {
         const user = {
             id: 1,
             userId: 'random-uuid',
-            username: 'username',
+            email: 'username',
             passwordHash: 'hashed-password',
             createdAt: new Date(),
             updatedAt: new Date(),
             lastLogin: null,
             userRoles: [],
         };
-        mockRepo.getUserByUsername.mockResolvedValue(user);
+        mockRepo.getUserByEmail.mockResolvedValue(user);
         const token = await authService.login(loginInput, jwtSign);
         expect(token).toBe('token');
     });
     it('throw InvalidCredentialsError when user does not exist', async () => {
-        mockRepo.getUserByUsername.mockResolvedValue(undefined);
+        mockRepo.getUserByEmail.mockResolvedValue(undefined);
         await expect(authService.login(loginInput, jwtSign)).rejects.toThrow(
             InvalidCredentialsError,
         );
@@ -69,10 +69,10 @@ describe('login', () => {
 describe('signup', () => {
     let signupInput: SignupBody;
     beforeEach(() => {
-        signupInput = { username: 'username', password: 'password' };
+        signupInput = { email: 'username', password: 'password' };
     });
     it('create new user', async () => {
-        mockRepo.getUserByUsername.mockResolvedValue(undefined);
+        mockRepo.getUserByEmail.mockResolvedValue(undefined);
         await authService.signup(signupInput);
         expect(mockRepo.insertUser).toHaveBeenCalledOnce();
     });
@@ -87,10 +87,10 @@ describe('signup', () => {
             lastLogin: null,
             userRoles: [],
         };
-        mockRepo.getUserByUsername.mockResolvedValue(user);
+        mockRepo.getUserByEmail.mockResolvedValue(user);
         await expect(authService.signup(signupInput)).rejects.toThrow(
-            UsernameAlreadyExistsError,
+            EmailAlreadyExistsError,
         );
-        expect(mockRepo.getUserByUsername).toHaveBeenCalledOnce();
+        expect(mockRepo.getUserByEmail).toHaveBeenCalledOnce();
     });
 });

@@ -1,6 +1,6 @@
 import {
     InvalidCredentialsError,
-    UsernameAlreadyExistsError,
+    EmailAlreadyExistsError,
 } from '@/auth/auth.errors.js';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
@@ -24,7 +24,7 @@ export default fp(async (app: FastifyInstance) => {
             });
         }
 
-        if (err instanceof UsernameAlreadyExistsError) {
+        if (err instanceof EmailAlreadyExistsError) {
             return res.code(409).send({
                 message: err.message,
             });
