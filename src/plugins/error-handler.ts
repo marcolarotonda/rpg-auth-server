@@ -1,6 +1,6 @@
 import {
-    InvalidCredentialsError,
     EmailAlreadyExistsError,
+    InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';

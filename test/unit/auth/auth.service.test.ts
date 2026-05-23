@@ -1,6 +1,6 @@
 import {
-    InvalidCredentialsError,
     EmailAlreadyExistsError,
+    InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import type { LoginBody, SignJwt, SignupBody } from '@/auth/auth.types.js';
