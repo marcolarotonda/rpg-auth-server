@@ -27,6 +27,7 @@ const mockAuthService = {
     login: vi.fn(),
     signup: vi.fn(),
     verifyEmail: vi.fn(),
+    resendVerificationEmail: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -195,6 +196,34 @@ describe('verify email', () => {
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
             message: `token ${token} expired`,
+        });
+    });
+});
+describe('resend-verification', () => {
+    it('200', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/resend-verification'),
+            body: { email: 'email@mail.com' },
+        });
+        expect(mockAuthService.resendVerificationEmail).toHaveBeenCalledOnce();
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            message: 'If a user exists, a verification email will be sent',
+        });
+    });
+    it('400 when email has invalid format', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/resend-verification'),
+            body: { email: 'hello' },
+        });
+        expect(mockAuthService.resendVerificationEmail).toHaveBeenCalledTimes(
+            0,
+        );
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/email must match format "email"',
         });
     });
 });

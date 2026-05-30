@@ -1,5 +1,6 @@
 import {
     loginSchema,
+    resendVerificationSchema,
     signupSchema,
     verifyEmailSchema,
 } from '@/auth/auth.schema.js';
@@ -22,9 +23,20 @@ const authRoutes = async (app: FastifyInstance) => {
     });
     typedApp.post('/verify-email', verifyEmailSchema, async (req, res) => {
         const { token } = req.query;
-        await typedApp.authService.verifyEmail(token);
+        await typedApp.authService.verifyEmail({ token });
         return res.code(200).send({ message: 'Email verified' });
     });
+    typedApp.post(
+        '/resend-verification',
+        resendVerificationSchema,
+        async (req, res) => {
+            const { email } = req.body;
+            await typedApp.authService.resendVerificationEmail({ email });
+            return res.code(200).send({
+                message: 'If a user exists, a verification email will be sent',
+            });
+        },
+    );
 };
 
 export default authRoutes;

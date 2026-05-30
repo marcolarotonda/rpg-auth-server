@@ -9,7 +9,7 @@ import type {
     UserWithRoles,
 } from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
@@ -32,7 +32,10 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
         ): Promise<UserWithRoles | undefined> => {
             return db.query.users.findFirst({
                 where: (user) =>
-                    eq(user.email, email) && eq(user.emailVerified, verified),
+                    and(
+                        eq(user.email, email),
+                        eq(user.emailVerified, verified),
+                    ),
                 with: {
                     userRoles: {
                         with: {
@@ -80,9 +83,9 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
             return await db.transaction(async (tx) => {
                 const dbToken =
                     await tx.query.emailVerificationTokens.findFirst({
-                        where: eq(
-                            schema.emailVerificationTokens.tokenHash,
-                            token,
+                        where: and(
+                            eq(schema.emailVerificationTokens.tokenHash, token),
+                            isNull(schema.emailVerificationTokens.usedAt),
                         ),
                     });
                 if (!dbToken) {
@@ -102,6 +105,24 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
                     .update(schema.users)
                     .set({ emailVerified: true })
                     .where(eq(schema.users.id, dbToken.userId));
+            });
+        },
+        invalidateVerificationTokens: async (userId: number): Promise<void> => {
+            await db
+                .update(schema.emailVerificationTokens)
+                .set({ usedAt: new Date() })
+                .where(eq(schema.emailVerificationTokens.userId, userId));
+        },
+        insertVerificationMailToken: async (
+            userId: number,
+            newVerificationMail: NewVerificationMail,
+        ): Promise<void> => {
+            return await db.transaction(async (tx) => {
+                await tx.insert(schema.emailVerificationTokens).values({
+                    userId: userId,
+                    tokenHash: newVerificationMail.tokenHash,
+                    expiresAt: newVerificationMail.expiresAt,
+                });
             });
         },
     };

@@ -6,6 +6,7 @@ import type {
     AuthService,
     JwtClaims,
     LoginBody,
+    ResendVerificationBody,
     SignJwt,
     SignupBody,
     VerifyEmailQuery,
@@ -64,6 +65,28 @@ export function createAuthService(
             const rawToken = verifyEmailInput.token;
             const hashedToken = encryptMailToken(rawToken);
             await userRepo.verifyEmail(hashedToken);
+        },
+        resendVerificationEmail: async (
+            resendVerificationEmailInput: ResendVerificationBody,
+        ): Promise<void> => {
+            const email = resendVerificationEmailInput.email;
+            const user = await userRepo.getUserByEmail(email);
+            if (!user) {
+                return;
+            }
+            await userRepo.invalidateVerificationTokens(user.id);
+            const rawToken = randomBytes(32).toString('hex');
+            const hashToken = encryptMailToken(rawToken);
+            const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            const newVerificationMail = {
+                tokenHash: hashToken,
+                expiresAt: expiresAt,
+            };
+            await userRepo.insertVerificationMailToken(
+                user.id,
+                newVerificationMail,
+            );
+            await mailService.sendVerificationMail(email, rawToken);
         },
     };
 }

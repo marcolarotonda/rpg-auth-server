@@ -177,3 +177,32 @@ describe('verifyEmail', () => {
         expect(user).toBeFalsy();
     });
 });
+describe('resendVerificationEmail', () => {
+    it('resend verification successful', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const beforeVerify = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        const tokenToInvalidate =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+        await authService.resendVerificationEmail({ email: 'email@mail.com' });
+        await expect(
+            authService.verifyEmail({ token: tokenToInvalidate }),
+        ).rejects.toThrow(EmailVerifyTokenNotFoundError);
+        const tokenToVerify =
+            mockMailService.sendVerificationMail.mock.calls[1]![1];
+        await authService.verifyEmail({ token: tokenToVerify });
+        const afterVerify = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(beforeVerify).toBeFalsy();
+        expect(afterVerify).toBeTruthy();
+    });
+    it('resend verification when user not found', async () => {
+        await authService.resendVerificationEmail({ email: 'email@mail.com' });
+        expect(mockMailService.sendVerificationMail).toHaveBeenCalledTimes(0);
+    });
+});

@@ -68,3 +68,20 @@ export const verifyEmailSchema = {
         },
     },
 };
+
+export const ResendVerificationBodySchema = Type.Object({
+    email: Type.String({
+        format: 'email',
+    }),
+});
+
+export const resendVerificationSchema = {
+    schema: {
+        body: ResendVerificationBodySchema,
+        response: {
+            200: MessageSchema,
+            400: MessageSchema,
+            500: MessageSchema,
+        },
+    },
+};

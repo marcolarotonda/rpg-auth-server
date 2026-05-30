@@ -15,6 +15,8 @@ const mockRepo = {
     getUserByEmailAndByVerified: vi.fn(),
     insertUser: vi.fn(),
     verifyEmail: vi.fn(),
+    invalidateVerificationTokens: vi.fn(),
+    insertVerificationMailToken: vi.fn(),
 };
 
 const mockMailService = {
@@ -130,5 +132,32 @@ describe('verifyEmail', () => {
             EmailVerifyTokenExpiredError,
         );
         expect(mockRepo.verifyEmail).toHaveBeenCalledOnce();
+    });
+});
+describe('resendVerificationEmail', () => {
+    it('resend verification email successful', async () => {
+        const email = 'email@mail.com';
+        const user = {
+            id: 1,
+            userId: 'random-uuid',
+            username: 'email@mail.com',
+            passwordHash: 'hashed-password',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lastLogin: null,
+            userRoles: [],
+        };
+        mockRepo.getUserByEmail.mockResolvedValue(user);
+        await authService.resendVerificationEmail({ email });
+        expect(mockRepo.invalidateVerificationTokens).toHaveBeenCalledOnce();
+        expect(mockRepo.insertVerificationMailToken).toHaveBeenCalledOnce();
+        expect(mockMailService.sendVerificationMail).toHaveBeenCalledOnce();
+    });
+    it('user not found by email', async () => {
+        mockRepo.getUserByEmail.mockResolvedValue(undefined);
+        await authService.resendVerificationEmail({ email: 'email@mail.com' });
+        expect(mockRepo.invalidateVerificationTokens).toHaveBeenCalledTimes(0);
+        expect(mockRepo.insertVerificationMailToken).toHaveBeenCalledTimes(0);
+        expect(mockMailService.sendVerificationMail).toHaveBeenCalledTimes(0);
     });
 });

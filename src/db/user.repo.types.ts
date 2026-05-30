@@ -15,4 +15,9 @@ export type UserRepo = {
         newVerificationMail: NewVerificationMail,
     ) => Promise<void>;
     verifyEmail: (token: string) => Promise<void>;
+    invalidateVerificationTokens: (userId: number) => Promise<void>;
+    insertVerificationMailToken: (
+        userId: number,
+        newVerificationMail: NewVerificationMail,
+    ) => Promise<void>;
 };
