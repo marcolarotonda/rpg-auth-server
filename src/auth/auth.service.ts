@@ -8,20 +8,28 @@ import type {
     LoginBody,
     SignJwt,
     SignupBody,
+    VerifyEmailQuery,
 } from '@/auth/auth.types.js';
 import type { UserWithRoles } from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
+import type { MailService } from '@/mail/mail.types.js';
 import bcrypt from 'bcryptjs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
-export function createAuthService(userRepo: UserRepo): AuthService {
+export function createAuthService(
+    userRepo: UserRepo,
+    mailService: MailService,
+): AuthService {
     return {
         login: async (
             loginInput: LoginBody,
             jwtSign: SignJwt,
         ): Promise<string> => {
             const { email: email, password } = loginInput;
-            const user = await userRepo.getUserByEmail(email);
+            const user = await userRepo.getUserByEmailAndByVerified(
+                email,
+                true,
+            );
             if (!user || !(await verifyPassword(password, user.passwordHash))) {
                 throw new InvalidCredentialsError();
             }
@@ -40,7 +48,22 @@ export function createAuthService(userRepo: UserRepo): AuthService {
                 email: email,
                 passwordHash: await encryptPassword(password),
             };
-            await userRepo.insertUser(newUser);
+            const rawToken = randomBytes(32).toString('hex');
+            const hashToken = encryptMailToken(rawToken);
+            const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            const newVerificationMail = {
+                tokenHash: hashToken,
+                expiresAt: expiresAt,
+            };
+            await userRepo.insertUser(newUser, newVerificationMail);
+            await mailService.sendVerificationMail(email, rawToken);
+        },
+        verifyEmail: async (
+            verifyEmailInput: VerifyEmailQuery,
+        ): Promise<void> => {
+            const rawToken = verifyEmailInput.token;
+            const hashedToken = encryptMailToken(rawToken);
+            await userRepo.verifyEmail(hashedToken);
         },
     };
 }
@@ -55,6 +78,10 @@ function toJwtClaims(user: UserWithRoles): JwtClaims {
 
 async function encryptPassword(password: string): Promise<string> {
     return await bcrypt.hash(password, 10);
+}
+
+function encryptMailToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
 }
 
 async function verifyPassword(

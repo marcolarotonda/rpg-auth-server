@@ -52,3 +52,19 @@ export const signupSchema = {
         },
     },
 };
+
+export const VerifyEmailQuerySchema = Type.Object({
+    token: Type.String({ minLength: 64, maxLength: 64 }),
+});
+
+export const verifyEmailSchema = {
+    schema: {
+        querystring: VerifyEmailQuerySchema,
+        response: {
+            200: MessageSchema,
+            400: MessageSchema,
+            404: MessageSchema,
+            500: MessageSchema,
+        },
+    },
+};

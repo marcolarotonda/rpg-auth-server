@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import {
+    boolean,
     integer,
     pgTable,
     serial,
@@ -13,6 +14,7 @@ export const users = pgTable('users', {
     id: serial().primaryKey(),
     userId: uuid('user_id').notNull().defaultRandom().unique(),
     email: varchar({ length: 32 }).notNull().unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
@@ -41,8 +43,20 @@ export const userRoles = pgTable(
     (table) => [uniqueIndex('uq_user_role').on(table.userId, table.roleId)],
 );
 
+export const emailVerificationTokens = pgTable('email_verification_tokens', {
+    id: serial().primaryKey(),
+    userId: integer('user_id')
+        .notNull()
+        .references(() => users.id),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    usedAt: timestamp('used_at'),
+});
+
 export const userRelations = relations(users, ({ many }) => ({
     userRoles: many(userRoles),
+    emailVerificationTokens: many(emailVerificationTokens),
 }));
 
 export const userRolesRelations = relations(userRoles, ({ one }) => ({
@@ -55,3 +69,13 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
         references: [roles.id],
     }),
 }));
+
+export const emailVerificationTokensRelation = relations(
+    emailVerificationTokens,
+    ({ one }) => ({
+        user: one(users, {
+            fields: [emailVerificationTokens.userId],
+            references: [users.id],
+        }),
+    }),
+);

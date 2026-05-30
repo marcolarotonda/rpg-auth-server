@@ -1,5 +1,7 @@
 import {
     EmailAlreadyExistsError,
+    EmailVerifyTokenExpiredError,
+    EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import type { FastifyInstance } from 'fastify';
@@ -26,6 +28,18 @@ export default fp(async (app: FastifyInstance) => {
 
         if (err instanceof EmailAlreadyExistsError) {
             return res.code(409).send({
+                message: err.message,
+            });
+        }
+
+        if (err instanceof EmailVerifyTokenNotFoundError) {
+            return res.code(404).send({
+                message: err.message,
+            });
+        }
+
+        if (err instanceof EmailVerifyTokenExpiredError) {
+            return res.code(400).send({
                 message: err.message,
             });
         }

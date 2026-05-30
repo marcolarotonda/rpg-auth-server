@@ -6,6 +6,7 @@ CREATE TABLE public.users (
 	created_at timestamp DEFAULT now() NOT NULL,
 	updated_at timestamp DEFAULT now() NOT NULL,
 	last_login timestamp NULL,
+    email_verified bool DEFAULT false NOT NULL,
 	CONSTRAINT users_pkey PRIMARY KEY (id),
 	CONSTRAINT users_user_id_key UNIQUE (user_id),
 	CONSTRAINT users_username_key UNIQUE (email)
@@ -27,3 +28,16 @@ CREATE TABLE public.user_roles (
 	CONSTRAINT fk_user_roles_role FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE CASCADE,
 	CONSTRAINT fk_user_roles_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE public.email_verification_tokens (
+	id int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	user_id int8 NOT NULL,
+	token_hash varchar(255) NOT NULL,
+	expires_at timestamp NOT NULL,
+	created_at timestamp DEFAULT now() NOT NULL,
+	used_at timestamp NULL,
+	CONSTRAINT email_verification_tokens_pkey PRIMARY KEY (id),
+	CONSTRAINT email_verification_tokens_token_hash_key UNIQUE (token_hash),
+	CONSTRAINT email_verification_tokens_users_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+);
+CREATE INDEX email_verification_tokens_token_hash_idx ON public.email_verification_tokens USING btree (token_hash);

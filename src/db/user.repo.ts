@@ -1,16 +1,22 @@
+import {
+    EmailVerifyTokenExpiredError,
+    EmailVerifyTokenNotFoundError,
+} from '@/auth/auth.errors.js';
 import * as schema from '@/db/schema.js';
-import type { NewUser, UserWithRoles } from '@/db/types.js';
+import type {
+    NewUser,
+    NewVerificationMail,
+    UserWithRoles,
+} from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
 import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
     return {
-        getUserByEmail: (
-            username: string,
-        ): Promise<UserWithRoles | undefined> => {
+        getUserByEmail: (email: string): Promise<UserWithRoles | undefined> => {
             return db.query.users.findFirst({
-                where: (user) => eq(user.email, username),
+                where: (user) => eq(user.email, email),
                 with: {
                     userRoles: {
                         with: {
@@ -20,7 +26,26 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
                 },
             });
         },
-        insertUser: async (newUser: NewUser): Promise<void> => {
+        getUserByEmailAndByVerified: (
+            email: string,
+            verified: boolean,
+        ): Promise<UserWithRoles | undefined> => {
+            return db.query.users.findFirst({
+                where: (user) =>
+                    eq(user.email, email) && eq(user.emailVerified, verified),
+                with: {
+                    userRoles: {
+                        with: {
+                            role: true,
+                        },
+                    },
+                },
+            });
+        },
+        insertUser: async (
+            newUser: NewUser,
+            newVerificationMail: NewVerificationMail,
+        ): Promise<void> => {
             return await db.transaction(async (tx) => {
                 const role = await tx.query.roles.findFirst({
                     where: eq(schema.roles.roleKey, 'user'),
@@ -43,6 +68,40 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
                     userId: inserted.id,
                     roleId: role.id,
                 });
+
+                await tx.insert(schema.emailVerificationTokens).values({
+                    userId: inserted.id,
+                    tokenHash: newVerificationMail.tokenHash,
+                    expiresAt: newVerificationMail.expiresAt,
+                });
+            });
+        },
+        verifyEmail: async (token: string): Promise<void> => {
+            return await db.transaction(async (tx) => {
+                const dbToken =
+                    await tx.query.emailVerificationTokens.findFirst({
+                        where: eq(
+                            schema.emailVerificationTokens.tokenHash,
+                            token,
+                        ),
+                    });
+                if (!dbToken) {
+                    throw new EmailVerifyTokenNotFoundError(token);
+                }
+                const expiresAt = dbToken.expiresAt;
+                if (expiresAt <= new Date()) {
+                    throw new EmailVerifyTokenExpiredError(token);
+                }
+
+                await tx
+                    .update(schema.emailVerificationTokens)
+                    .set({ usedAt: new Date() })
+                    .where(eq(schema.emailVerificationTokens.id, dbToken.id));
+
+                await tx
+                    .update(schema.users)
+                    .set({ emailVerified: true })
+                    .where(eq(schema.users.id, dbToken.userId));
             });
         },
     };

@@ -1,6 +1,8 @@
 import build from '@/app.js';
 import {
     EmailAlreadyExistsError,
+    EmailVerifyTokenExpiredError,
+    EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import { apiUrl } from '@/const.js';
@@ -24,6 +26,7 @@ beforeAll(async () => {
 const mockAuthService = {
     login: vi.fn(),
     signup: vi.fn(),
+    verifyEmail: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -126,6 +129,72 @@ describe('signup', () => {
         expect(response.statusCode).toBe(409);
         expect(response.json()).toEqual({
             message: 'email duplicate-email already registered',
+        });
+    });
+});
+describe('verify email', () => {
+    it('200', async () => {
+        const token = 'x'.repeat(64);
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/verify-email'),
+            query: { token: token },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ message: 'Email verified' });
+    });
+    it('400 when token lentgh < 64', async () => {
+        const token = 'x'.repeat(63);
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/verify-email'),
+            query: { token: token },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'querystring/token must NOT have fewer than 64 characters',
+        });
+    });
+    it('400 when token lentgh > 64', async () => {
+        const token = 'x'.repeat(65);
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/verify-email'),
+            query: { token: token },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'querystring/token must NOT have more than 64 characters',
+        });
+    });
+    it('404 when token not found', async () => {
+        const token = 'x'.repeat(64);
+        mockAuthService.verifyEmail.mockRejectedValue(
+            new EmailVerifyTokenNotFoundError(token),
+        );
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/verify-email'),
+            query: { token: token },
+        });
+        expect(response.statusCode).toBe(404);
+        expect(response.json()).toEqual({
+            message: `token ${token} not found`,
+        });
+    });
+    it('404 when token expired', async () => {
+        const token = 'x'.repeat(64);
+        mockAuthService.verifyEmail.mockRejectedValue(
+            new EmailVerifyTokenExpiredError(token),
+        );
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/verify-email'),
+            query: { token: token },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: `token ${token} expired`,
         });
     });
 });

@@ -1,4 +1,8 @@
-import { loginSchema, signupSchema } from '@/auth/auth.schema.js';
+import {
+    loginSchema,
+    signupSchema,
+    verifyEmailSchema,
+} from '@/auth/auth.schema.js';
 import type { JwtClaims } from '@/auth/auth.types.js';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
@@ -15,6 +19,11 @@ const authRoutes = async (app: FastifyInstance) => {
     typedApp.post('/signup', signupSchema, async (req, res) => {
         await typedApp.authService.signup(req.body);
         return res.code(201).send({ message: 'User created' });
+    });
+    typedApp.post('/verify-email', verifyEmailSchema, async (req, res) => {
+        const { token } = req.query;
+        await typedApp.authService.verifyEmail(token);
+        return res.code(200).send({ message: 'Email verified' });
     });
 };
 

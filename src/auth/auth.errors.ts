@@ -11,3 +11,17 @@ export class EmailAlreadyExistsError extends Error {
         this.name = 'EmailAlreadyExistsError';
     }
 }
+
+export class EmailVerifyTokenNotFoundError extends Error {
+    constructor(token: string) {
+        super(`token ${token} not found`);
+        this.name = 'EmailVerifyTokenNotFoundError';
+    }
+}
+
+export class EmailVerifyTokenExpiredError extends Error {
+    constructor(token: string) {
+        super(`token ${token} expired`);
+        this.name = 'EmailVerifyTokenExpiredError';
+    }
+}

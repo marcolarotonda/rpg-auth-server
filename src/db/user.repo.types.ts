@@ -1,6 +1,18 @@
-import type { NewUser, UserWithRoles } from '@/db/types.js';
+import type {
+    NewUser,
+    NewVerificationMail,
+    UserWithRoles,
+} from '@/db/types.js';
 
 export type UserRepo = {
-    getUserByEmail: (username: string) => Promise<UserWithRoles | undefined>;
-    insertUser: (newUser: NewUser) => Promise<void>;
+    getUserByEmail: (email: string) => Promise<UserWithRoles | undefined>;
+    getUserByEmailAndByVerified: (
+        email: string,
+        verified: boolean,
+    ) => Promise<UserWithRoles | undefined>;
+    insertUser: (
+        newUser: NewUser,
+        newVerificationMail: NewVerificationMail,
+    ) => Promise<void>;
+    verifyEmail: (token: string) => Promise<void>;
 };

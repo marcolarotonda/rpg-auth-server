@@ -8,6 +8,8 @@ export default defineConfig({
         globals: true,
 
         coverage: {
+            reportOnFailure: true,
+
             provider: 'v8',
 
             reporter: ['text', 'html', 'lcov'],

@@ -1,5 +1,7 @@
 import {
     EmailAlreadyExistsError,
+    EmailVerifyTokenExpiredError,
+    EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
@@ -10,7 +12,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRepo = {
     getUserByEmail: vi.fn(),
+    getUserByEmailAndByVerified: vi.fn(),
     insertUser: vi.fn(),
+    verifyEmail: vi.fn(),
+};
+
+const mockMailService = {
+    sendVerificationMail: vi.fn(),
 };
 
 vi.mock('bcryptjs', () => ({
@@ -24,14 +32,14 @@ let authService: AuthService;
 
 beforeEach(() => {
     vi.clearAllMocks();
-    authService = createAuthService(mockRepo);
+    authService = createAuthService(mockRepo, mockMailService);
 });
 
 describe('login', () => {
     let loginInput: LoginBody;
     let jwtSign: SignJwt;
     beforeEach(async () => {
-        loginInput = { email: 'username', password: 'password' };
+        loginInput = { email: 'email@mail.com', password: 'password' };
         jwtSign = vi.fn(() => 'token');
     });
 
@@ -41,19 +49,20 @@ describe('login', () => {
         const user = {
             id: 1,
             userId: 'random-uuid',
-            email: 'username',
+            email: 'email@mail.com',
+            emailVerified: true,
             passwordHash: 'hashed-password',
             createdAt: new Date(),
             updatedAt: new Date(),
             lastLogin: null,
             userRoles: [],
         };
-        mockRepo.getUserByEmail.mockResolvedValue(user);
+        mockRepo.getUserByEmailAndByVerified.mockResolvedValue(user);
         const token = await authService.login(loginInput, jwtSign);
         expect(token).toBe('token');
     });
     it('throw InvalidCredentialsError when user does not exist', async () => {
-        mockRepo.getUserByEmail.mockResolvedValue(undefined);
+        mockRepo.getUserByEmailAndByVerified.mockResolvedValue(undefined);
         await expect(authService.login(loginInput, jwtSign)).rejects.toThrow(
             InvalidCredentialsError,
         );
@@ -69,18 +78,19 @@ describe('login', () => {
 describe('signup', () => {
     let signupInput: SignupBody;
     beforeEach(() => {
-        signupInput = { email: 'username', password: 'password' };
+        signupInput = { email: 'email@mail.com', password: 'password' };
     });
     it('create new user', async () => {
         mockRepo.getUserByEmail.mockResolvedValue(undefined);
         await authService.signup(signupInput);
         expect(mockRepo.insertUser).toHaveBeenCalledOnce();
+        expect(mockMailService.sendVerificationMail).toHaveBeenCalledOnce();
     });
     it('throw UsernameAlreadyExistsError', async () => {
         const user = {
             id: 1,
             userId: 'random-uuid',
-            username: 'username',
+            username: 'email@mail.com',
             passwordHash: 'hashed-password',
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -92,5 +102,33 @@ describe('signup', () => {
             EmailAlreadyExistsError,
         );
         expect(mockRepo.getUserByEmail).toHaveBeenCalledOnce();
+        expect(mockMailService.sendVerificationMail).toHaveBeenCalledTimes(0);
+    });
+});
+describe('verifyEmail', () => {
+    it('verify email', async () => {
+        const token = 'x'.repeat(64);
+        await authService.verifyEmail({ token });
+        expect(mockRepo.verifyEmail).toHaveBeenCalledOnce();
+    });
+    it('throw EmailVerifyTokenNotFoundError', async () => {
+        const token = 'x'.repeat(64);
+        mockRepo.verifyEmail.mockRejectedValue(
+            new EmailVerifyTokenNotFoundError(token),
+        );
+        await expect(authService.verifyEmail({ token })).rejects.toThrow(
+            EmailVerifyTokenNotFoundError,
+        );
+        expect(mockRepo.verifyEmail).toHaveBeenCalledOnce();
+    });
+    it('throw EmailVerifyTokenExpiredError', async () => {
+        const token = 'x'.repeat(64);
+        mockRepo.verifyEmail.mockRejectedValue(
+            new EmailVerifyTokenExpiredError(token),
+        );
+        await expect(authService.verifyEmail({ token })).rejects.toThrow(
+            EmailVerifyTokenExpiredError,
+        );
+        expect(mockRepo.verifyEmail).toHaveBeenCalledOnce();
     });
 });

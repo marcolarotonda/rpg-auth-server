@@ -7,6 +7,7 @@ export type UserWithRoles = {
     id: number;
     userId: string;
     email: string;
+    emailVerified: boolean;
     passwordHash: string;
     createdAt: Date;
     updatedAt: Date;
@@ -17,6 +18,10 @@ export type UserWithRoles = {
         roleId: number;
         role: { id: number; roleKey: string };
     }[];
+};
+export type NewVerificationMail = {
+    tokenHash: string;
+    expiresAt: Date;
 };
 
 export type DbContainer = ReturnType<typeof createDb>;

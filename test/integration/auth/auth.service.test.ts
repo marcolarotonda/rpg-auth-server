@@ -1,5 +1,7 @@
 import {
     EmailAlreadyExistsError,
+    EmailVerifyTokenExpiredError,
+    EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
@@ -24,6 +26,7 @@ import {
     describe,
     expect,
     it,
+    vi,
 } from 'vitest';
 
 let container: StartedPostgreSqlContainer;
@@ -35,6 +38,9 @@ let pool: Pool;
 const schemaSql = await fs.readFile('test/sql/init.sql', 'utf8');
 const cleanupSql = await fs.readFile('test/sql/drop.sql', 'utf8');
 
+const mockMailService = {
+    sendVerificationMail: vi.fn<(to: string, token: string) => Promise<void>>(),
+};
 beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:17')
         .withDatabase('authentication')
@@ -48,7 +54,7 @@ beforeAll(async () => {
     pool = created.pool;
 
     userRepo = createUserRepo(db);
-    authService = createAuthService(userRepo);
+    authService = createAuthService(userRepo, mockMailService);
 });
 
 afterAll(async () => {
@@ -57,18 +63,26 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+    vi.clearAllMocks();
     await db.execute(schemaSql);
     await seedRoles({ db, pool });
 });
 
 afterEach(async () => {
     await db.execute(cleanupSql);
+    vi.useRealTimers();
 });
 
 describe('signup', () => {
     it('create new user', async () => {
-        const signupInput = { email: 'username', password: 'password' };
+        const signupInput = { email: 'email@mail.com', password: 'password' };
         await authService.signup(signupInput);
+        const user = await userRepo.getUserByEmail('email@mail.com');
+        expect(user).toBeTruthy();
+        expect(user!.emailVerified).toBe(false);
+        expect(
+            user!.userRoles.map((userRole) => userRole.role.roleKey),
+        ).toEqual(['user']);
     });
 
     it('throw EmailAlreadyExist', async () => {
@@ -83,6 +97,8 @@ describe('login', () => {
     it('login successful', async () => {
         const credentials = { email: 'email@mail.com', password: 'password' };
         await authService.signup(credentials);
+        const rawToken = mockMailService.sendVerificationMail.mock.calls[0]![1];
+        await authService.verifyEmail({ token: rawToken });
         const token = await authService.login(credentials, () => 'token');
         expect(token).toEqual('token');
     });
@@ -110,5 +126,54 @@ describe('login', () => {
         await expect(
             authService.login(wrongCredentails, () => 'token'),
         ).rejects.toThrow(InvalidCredentialsError);
+    });
+});
+describe('verifyEmail', () => {
+    it('verifyEmail', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const beforeVerify = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        const rawToken: string =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+        await authService.verifyEmail({ token: rawToken });
+        const afterVerify = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(beforeVerify).toBeFalsy();
+        expect(afterVerify).toBeTruthy();
+    });
+    it('throw EmailVerifyTokenNotFoundError', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const rawToken = mockMailService.sendVerificationMail.mock.calls[0]![1];
+        const wrongToken = 'x'.repeat(rawToken.length);
+        await expect(
+            authService.verifyEmail({ token: wrongToken }),
+        ).rejects.toThrow(EmailVerifyTokenNotFoundError);
+        const user = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(user).toBeFalsy();
+    });
+    it('throw EmailVerifyTokenExpiredError after 2 days', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2000-01-01'));
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const rawToken = mockMailService.sendVerificationMail.mock.calls[0]![1];
+        vi.setSystemTime(new Date('2000-01-03'));
+        await expect(
+            authService.verifyEmail({ token: rawToken }),
+        ).rejects.toThrow(EmailVerifyTokenExpiredError);
+        const user = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(user).toBeFalsy();
     });
 });
