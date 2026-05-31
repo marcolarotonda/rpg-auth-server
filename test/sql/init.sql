@@ -41,3 +41,18 @@ CREATE TABLE public.email_verification_tokens (
 	CONSTRAINT email_verification_tokens_users_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
 );
 CREATE INDEX email_verification_tokens_token_hash_idx ON public.email_verification_tokens USING btree (token_hash);
+
+CREATE TABLE public.password_reset_tokens (
+    id int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+    user_id int8 NOT NULL,
+    token_hash varchar(255) NOT NULL,
+    expires_at timestamp NOT NULL,
+    created_at timestamp DEFAULT now() NOT NULL,
+    used_at timestamp NULL,
+    CONSTRAINT password_reset_tokens_pkey PRIMARY KEY (id),
+    CONSTRAINT password_reset_tokens_token_hash_key UNIQUE (token_hash),
+    CONSTRAINT password_reset_tokens_users_fk
+        FOREIGN KEY (user_id)
+        REFERENCES public.users(id)
+        ON DELETE CASCADE
+);

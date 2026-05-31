@@ -85,3 +85,20 @@ export const resendVerificationSchema = {
         },
     },
 };
+
+export const ForgotPasswordBodySchema = Type.Object({
+    email: Type.String({
+        format: 'email',
+    }),
+});
+
+export const forgotPasswordSchema = {
+    schema: {
+        body: ForgotPasswordBodySchema,
+        response: {
+            200: MessageSchema,
+            400: MessageSchema,
+            500: MessageSchema,
+        },
+    },
+};

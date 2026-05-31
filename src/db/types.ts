@@ -23,5 +23,9 @@ export type NewVerificationMail = {
     tokenHash: string;
     expiresAt: Date;
 };
+export type NewResetPasswordToken = {
+    tokenHash: string;
+    expiresAt: Date;
+};
 
 export type DbContainer = ReturnType<typeof createDb>;

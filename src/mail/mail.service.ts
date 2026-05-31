@@ -1,4 +1,7 @@
-import { buildVerificationMail } from '@/mail/mail.html.js';
+import {
+    buildResetPasswordMail,
+    buildVerificationMail,
+} from '@/mail/mail.html.js';
 import type { MailOptions, MailService } from '@/mail/mail.types.js';
 
 export function createMailService(options: MailOptions): MailService {
@@ -12,6 +15,17 @@ export function createMailService(options: MailOptions): MailService {
                 to: to,
                 subject: 'Verify your email',
                 html: buildVerificationMail(token),
+            });
+        },
+        sendPasswordResetToken: async (
+            to: string,
+            token: string,
+        ): Promise<void> => {
+            await options.resendClient.emails.send({
+                from: options.from,
+                to: to,
+                subject: 'Reset your password',
+                html: buildResetPasswordMail(token),
             });
         },
     };

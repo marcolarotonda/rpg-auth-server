@@ -54,9 +54,21 @@ export const emailVerificationTokens = pgTable('email_verification_tokens', {
     usedAt: timestamp('used_at'),
 });
 
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+    id: serial().primaryKey(),
+    userId: integer('user_id')
+        .notNull()
+        .references(() => users.id),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    usedAt: timestamp('used_at'),
+});
+
 export const userRelations = relations(users, ({ many }) => ({
     userRoles: many(userRoles),
     emailVerificationTokens: many(emailVerificationTokens),
+    passwordResetTokens: many(passwordResetTokens),
 }));
 
 export const userRolesRelations = relations(userRoles, ({ one }) => ({
@@ -75,6 +87,16 @@ export const emailVerificationTokensRelation = relations(
     ({ one }) => ({
         user: one(users, {
             fields: [emailVerificationTokens.userId],
+            references: [users.id],
+        }),
+    }),
+);
+
+export const passwordResetTokensRelation = relations(
+    passwordResetTokens,
+    ({ one }) => ({
+        user: one(users, {
+            fields: [passwordResetTokens.userId],
             references: [users.id],
         }),
     }),

@@ -17,10 +17,13 @@ const mockRepo = {
     verifyEmail: vi.fn(),
     invalidateVerificationTokens: vi.fn(),
     insertVerificationMailToken: vi.fn(),
+    insertResetPasswordToken: vi.fn(),
+    invalidateResetPasswordTokens: vi.fn(),
 };
 
 const mockMailService = {
     sendVerificationMail: vi.fn(),
+    sendPasswordResetToken: vi.fn(),
 };
 
 vi.mock('bcryptjs', () => ({
@@ -159,5 +162,35 @@ describe('resendVerificationEmail', () => {
         expect(mockRepo.invalidateVerificationTokens).toHaveBeenCalledTimes(0);
         expect(mockRepo.insertVerificationMailToken).toHaveBeenCalledTimes(0);
         expect(mockMailService.sendVerificationMail).toHaveBeenCalledTimes(0);
+    });
+});
+describe('forgotPassword', () => {
+    it('forgotPassword email sent successfully', async () => {
+        const user = {
+            id: 1,
+            userId: 'random-uuid',
+            username: 'email@mail.com',
+            passwordHash: 'hashed-password',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lastLogin: null,
+            userRoles: [],
+        };
+        const email = 'email@mail.com';
+        mockRepo.getUserByEmailAndByVerified.mockResolvedValue(user);
+        await authService.forgotPassword({ email });
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.invalidateResetPasswordTokens).toHaveBeenCalledOnce();
+        expect(mockRepo.insertResetPasswordToken).toHaveBeenCalledOnce();
+        expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledOnce();
+    });
+    it('user not found by email', async () => {
+        mockRepo.getUserByEmailAndByVerified.mockResolvedValue(undefined);
+        const email = 'email@mail.com';
+        await authService.forgotPassword({ email });
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.invalidateResetPasswordTokens).toHaveBeenCalledTimes(0);
+        expect(mockRepo.insertResetPasswordToken).toHaveBeenCalledTimes(0);
+        expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledTimes(0);
     });
 });

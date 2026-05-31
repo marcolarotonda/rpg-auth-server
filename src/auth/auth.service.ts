@@ -4,6 +4,7 @@ import {
 } from '@/auth/auth.errors.js';
 import type {
     AuthService,
+    ForgotPasswordBody,
     JwtClaims,
     LoginBody,
     ResendVerificationBody,
@@ -87,6 +88,31 @@ export function createAuthService(
                 newVerificationMail,
             );
             await mailService.sendVerificationMail(email, rawToken);
+        },
+        forgotPassword: async (
+            forgotPasswordInput: ForgotPasswordBody,
+        ): Promise<void> => {
+            const email = forgotPasswordInput.email;
+            const user = await userRepo.getUserByEmailAndByVerified(
+                email,
+                true,
+            );
+            if (!user) {
+                return;
+            }
+            await userRepo.invalidateResetPasswordTokens(user.id);
+            const rawToken = randomBytes(32).toString('hex');
+            const hashToken = encryptMailToken(rawToken);
+            const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+            const newPasswordResetToken = {
+                tokenHash: hashToken,
+                expiresAt: expiresAt,
+            };
+            await userRepo.insertResetPasswordToken(
+                user.id,
+                newPasswordResetToken,
+            );
+            await mailService.sendPasswordResetToken(email, rawToken);
         },
     };
 }

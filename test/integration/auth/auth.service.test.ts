@@ -40,6 +40,7 @@ const cleanupSql = await fs.readFile('test/sql/drop.sql', 'utf8');
 
 const mockMailService = {
     sendVerificationMail: vi.fn<(to: string, token: string) => Promise<void>>(),
+    sendPasswordResetToken: vi.fn(),
 };
 beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:17')
@@ -204,5 +205,32 @@ describe('resendVerificationEmail', () => {
     it('resend verification when user not found', async () => {
         await authService.resendVerificationEmail({ email: 'email@mail.com' });
         expect(mockMailService.sendVerificationMail).toHaveBeenCalledTimes(0);
+    });
+});
+describe('forgotPassword', () => {
+    it('forgotPassword mail sent successfully', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const verifyToken =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+
+        await authService.verifyEmail({ token: verifyToken });
+
+        await authService.forgotPassword({ email: 'email@mail.com' });
+        const rawResetToken =
+            mockMailService.sendPasswordResetToken.mock.calls[0]![1];
+        expect(rawResetToken).toBeTruthy();
+        expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledOnce();
+    });
+    it('do not send email when user not found', async () => {
+        await authService.forgotPassword({ email: 'not-found@mail.com' });
+        expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledTimes(0);
+    });
+    it('do not send email when user not verified', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        await authService.forgotPassword({ email: 'email@mail.com' });
+        await authService.forgotPassword({ email: 'email@mail.com' });
+        expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledTimes(0);
     });
 });

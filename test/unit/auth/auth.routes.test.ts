@@ -28,6 +28,7 @@ const mockAuthService = {
     signup: vi.fn(),
     verifyEmail: vi.fn(),
     resendVerificationEmail: vi.fn(),
+    forgotPassword: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -225,5 +226,32 @@ describe('resend-verification', () => {
         expect(response.json()).toEqual({
             message: 'body/email must match format "email"',
         });
+    });
+});
+describe('forgot-password', () => {
+    it('200', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/forgot-password'),
+            body: { email: 'email@mail.com' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            message:
+                'If a user exists, an email with a reset link will be sent',
+        });
+        expect(mockAuthService.forgotPassword).toHaveBeenCalledOnce();
+    });
+    it('400 when mail has invalid format', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/forgot-password'),
+            body: { email: 'hello' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/email must match format "email"',
+        });
+        expect(mockAuthService.forgotPassword).toHaveBeenCalledTimes(0);
     });
 });

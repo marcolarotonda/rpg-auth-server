@@ -1,4 +1,5 @@
 import {
+    forgotPasswordSchema,
     loginSchema,
     resendVerificationSchema,
     signupSchema,
@@ -34,6 +35,18 @@ const authRoutes = async (app: FastifyInstance) => {
             await typedApp.authService.resendVerificationEmail({ email });
             return res.code(200).send({
                 message: 'If a user exists, a verification email will be sent',
+            });
+        },
+    );
+    typedApp.post(
+        '/forgot-password',
+        forgotPasswordSchema,
+        async (req, res) => {
+            const { email } = req.body;
+            await typedApp.authService.forgotPassword({ email });
+            return res.code(200).send({
+                message:
+                    'If a user exists, an email with a reset link will be sent',
             });
         },
     );

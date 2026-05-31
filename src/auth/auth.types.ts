@@ -1,4 +1,5 @@
 import type {
+    ForgotPasswordBodySchema,
     LoginBodySchema,
     ResendVerificationBodySchema,
     SignupBodySchema,
@@ -20,6 +21,7 @@ export type VerifyEmailQuery = Type.Static<typeof VerifyEmailQuerySchema>;
 export type ResendVerificationBody = Type.Static<
     typeof ResendVerificationBodySchema
 >;
+export type ForgotPasswordBody = Type.Static<typeof ForgotPasswordBodySchema>;
 
 export type AuthService = {
     login: (loginInput: LoginBody, jwtSign: SignJwt) => Promise<string>;
@@ -28,4 +30,5 @@ export type AuthService = {
     resendVerificationEmail: (
         resendVerificationEmailInput: ResendVerificationBody,
     ) => Promise<void>;
+    forgotPassword: (forgotPasswordInput: ForgotPasswordBody) => Promise<void>;
 };

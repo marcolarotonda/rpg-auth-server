@@ -1,4 +1,5 @@
 import type {
+    NewResetPasswordToken,
     NewUser,
     NewVerificationMail,
     UserWithRoles,
@@ -20,4 +21,9 @@ export type UserRepo = {
         userId: number,
         newVerificationMail: NewVerificationMail,
     ) => Promise<void>;
+    insertResetPasswordToken: (
+        userId: number,
+        newResetPasswordToken: NewResetPasswordToken,
+    ) => Promise<void>;
+    invalidateResetPasswordTokens: (userId: number) => Promise<void>;
 };
