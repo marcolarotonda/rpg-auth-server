@@ -29,6 +29,7 @@ const mockAuthService = {
     verifyEmail: vi.fn(),
     resendVerificationEmail: vi.fn(),
     forgotPassword: vi.fn(),
+    resetPassword: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -38,7 +39,6 @@ beforeEach(async () => {
 describe('login', () => {
     it('200', async () => {
         mockAuthService.login.mockResolvedValue('jwt-token');
-        console.log(`fastify app: ${app}`);
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
@@ -48,7 +48,6 @@ describe('login', () => {
         expect(response.json()).toEqual({ token: 'jwt-token' });
     });
     it('400 when username is not email', async () => {
-        console.log(`fastify app: ${app}`);
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
@@ -253,5 +252,51 @@ describe('forgot-password', () => {
             message: 'body/email must match format "email"',
         });
         expect(mockAuthService.forgotPassword).toHaveBeenCalledTimes(0);
+    });
+});
+describe('reset-password', async () => {
+    it('200', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/reset-password'),
+            body: { token: 'x'.repeat(64), password: 'new-password' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            message: 'Password reset completed',
+        });
+    });
+    it('400 when password has less then 8 characters', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/reset-password'),
+            body: { token: 'x'.repeat(64), password: 'pass' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/password must NOT have fewer than 8 characters',
+        });
+    });
+    it('400 when token has more than 64 characters', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/reset-password'),
+            body: { token: 'x'.repeat(65), password: 'new-password' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/token must NOT have more than 64 characters',
+        });
+    });
+    it('400 when token has less than 64 characters', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/reset-password'),
+            body: { token: 'x'.repeat(63), password: 'new-password' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'body/token must NOT have fewer than 64 characters',
+        });
     });
 });

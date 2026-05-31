@@ -1,6 +1,7 @@
 import {
     EmailAlreadyExistsError,
     InvalidCredentialsError,
+    PasswordResetTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import type {
     AuthService,
@@ -8,6 +9,7 @@ import type {
     JwtClaims,
     LoginBody,
     ResendVerificationBody,
+    ResetPasswordBody,
     SignJwt,
     SignupBody,
     VerifyEmailQuery,
@@ -51,7 +53,7 @@ export function createAuthService(
                 passwordHash: await encryptPassword(password),
             };
             const rawToken = randomBytes(32).toString('hex');
-            const hashToken = encryptMailToken(rawToken);
+            const hashToken = encryptToken(rawToken);
             const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
             const newVerificationMail = {
                 tokenHash: hashToken,
@@ -64,7 +66,7 @@ export function createAuthService(
             verifyEmailInput: VerifyEmailQuery,
         ): Promise<void> => {
             const rawToken = verifyEmailInput.token;
-            const hashedToken = encryptMailToken(rawToken);
+            const hashedToken = encryptToken(rawToken);
             await userRepo.verifyEmail(hashedToken);
         },
         resendVerificationEmail: async (
@@ -77,7 +79,7 @@ export function createAuthService(
             }
             await userRepo.invalidateVerificationTokens(user.id);
             const rawToken = randomBytes(32).toString('hex');
-            const hashToken = encryptMailToken(rawToken);
+            const hashToken = encryptToken(rawToken);
             const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
             const newVerificationMail = {
                 tokenHash: hashToken,
@@ -102,7 +104,7 @@ export function createAuthService(
             }
             await userRepo.invalidateResetPasswordTokens(user.id);
             const rawToken = randomBytes(32).toString('hex');
-            const hashToken = encryptMailToken(rawToken);
+            const hashToken = encryptToken(rawToken);
             const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
             const newPasswordResetToken = {
                 tokenHash: hashToken,
@@ -113,6 +115,19 @@ export function createAuthService(
                 newPasswordResetToken,
             );
             await mailService.sendPasswordResetToken(email, rawToken);
+        },
+        resetPassword: async (
+            resetPasswordInput: ResetPasswordBody,
+        ): Promise<void> => {
+            const { token, password } = resetPasswordInput;
+            const hashToken = encryptToken(token);
+            const userId =
+                await userRepo.getUserIdFromPasswordResetToken(hashToken);
+            if (!userId) {
+                throw new PasswordResetTokenInvalidError(token);
+            }
+            const hashedPassword = await encryptPassword(password);
+            await userRepo.resetPassword(userId, hashedPassword);
         },
     };
 }
@@ -129,7 +144,7 @@ async function encryptPassword(password: string): Promise<string> {
     return await bcrypt.hash(password, 10);
 }
 
-function encryptMailToken(token: string): string {
+function encryptToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
 }
 

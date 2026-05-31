@@ -102,3 +102,19 @@ export const forgotPasswordSchema = {
         },
     },
 };
+
+export const ResetPasswordBodySchema = Type.Object({
+    token: Type.String({ minLength: 64, maxLength: 64 }),
+    password: Type.String({ minLength: 8 }),
+});
+
+export const resetPasswordSchema = {
+    schema: {
+        body: ResetPasswordBodySchema,
+        response: {
+            200: MessageSchema,
+            400: MessageSchema,
+            500: MessageSchema,
+        },
+    },
+};

@@ -2,6 +2,7 @@ import {
     forgotPasswordSchema,
     loginSchema,
     resendVerificationSchema,
+    resetPasswordSchema,
     signupSchema,
     verifyEmailSchema,
 } from '@/auth/auth.schema.js';
@@ -50,6 +51,11 @@ const authRoutes = async (app: FastifyInstance) => {
             });
         },
     );
+    typedApp.post('/reset-password', resetPasswordSchema, async (req, res) => {
+        const { token, password } = req.body;
+        await typedApp.authService.resetPassword({ token, password });
+        return res.code(200).send({ message: 'Password reset completed' });
+    });
 };
 
 export default authRoutes;

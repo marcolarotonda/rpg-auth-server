@@ -25,3 +25,10 @@ export class EmailVerifyTokenExpiredError extends Error {
         this.name = 'EmailVerifyTokenExpiredError';
     }
 }
+
+export class PasswordResetTokenInvalidError extends Error {
+    constructor(token: string) {
+        super(`token ${token} expired or already used`);
+        this.name = 'PasswordResetTokenInvalidError';
+    }
+}

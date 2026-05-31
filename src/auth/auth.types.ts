@@ -2,6 +2,7 @@ import type {
     ForgotPasswordBodySchema,
     LoginBodySchema,
     ResendVerificationBodySchema,
+    ResetPasswordBodySchema,
     SignupBodySchema,
     VerifyEmailQuerySchema,
 } from '@/auth/auth.schema.js';
@@ -22,6 +23,7 @@ export type ResendVerificationBody = Type.Static<
     typeof ResendVerificationBodySchema
 >;
 export type ForgotPasswordBody = Type.Static<typeof ForgotPasswordBodySchema>;
+export type ResetPasswordBody = Type.Static<typeof ResetPasswordBodySchema>;
 
 export type AuthService = {
     login: (loginInput: LoginBody, jwtSign: SignJwt) => Promise<string>;
@@ -31,4 +33,5 @@ export type AuthService = {
         resendVerificationEmailInput: ResendVerificationBody,
     ) => Promise<void>;
     forgotPassword: (forgotPasswordInput: ForgotPasswordBody) => Promise<void>;
+    resetPassword: (resetPasswordInput: ResetPasswordBody) => Promise<void>;
 };

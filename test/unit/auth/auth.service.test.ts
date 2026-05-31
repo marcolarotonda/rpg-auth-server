@@ -3,6 +3,7 @@ import {
     EmailVerifyTokenExpiredError,
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
+    PasswordResetTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import type { LoginBody, SignJwt, SignupBody } from '@/auth/auth.types.js';
@@ -19,6 +20,8 @@ const mockRepo = {
     insertVerificationMailToken: vi.fn(),
     insertResetPasswordToken: vi.fn(),
     invalidateResetPasswordTokens: vi.fn(),
+    getUserIdFromPasswordResetToken: vi.fn(),
+    resetPassword: vi.fn(),
 };
 
 const mockMailService = {
@@ -192,5 +195,27 @@ describe('forgotPassword', () => {
         expect(mockRepo.invalidateResetPasswordTokens).toHaveBeenCalledTimes(0);
         expect(mockRepo.insertResetPasswordToken).toHaveBeenCalledTimes(0);
         expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledTimes(0);
+    });
+});
+describe('reset-password', () => {
+    it('resetPassword successful', async () => {
+        mockRepo.getUserIdFromPasswordResetToken.mockReturnValue(1);
+        await authService.resetPassword({
+            password: 'new-password',
+            token: 'x'.repeat(64),
+        });
+        expect(mockRepo.getUserIdFromPasswordResetToken).toHaveBeenCalledOnce();
+        expect(mockRepo.resetPassword).toHaveBeenCalledOnce();
+    });
+    it('resetPassword throw PasswordResetTokenInvalidError', async () => {
+        mockRepo.getUserIdFromPasswordResetToken.mockReturnValue(undefined);
+        await expect(
+            authService.resetPassword({
+                password: 'new-password',
+                token: 'x'.repeat(64),
+            }),
+        ).rejects.toThrow(PasswordResetTokenInvalidError);
+        expect(mockRepo.getUserIdFromPasswordResetToken).toHaveBeenCalledOnce();
+        expect(mockRepo.resetPassword).not.toHaveBeenCalled();
     });
 });

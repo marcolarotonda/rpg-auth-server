@@ -3,6 +3,7 @@ import {
     EmailVerifyTokenExpiredError,
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
+    PasswordResetTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import type { AuthService } from '@/auth/auth.types.js';
@@ -232,5 +233,57 @@ describe('forgotPassword', () => {
         await authService.forgotPassword({ email: 'email@mail.com' });
         await authService.forgotPassword({ email: 'email@mail.com' });
         expect(mockMailService.sendPasswordResetToken).toHaveBeenCalledTimes(0);
+    });
+});
+describe('resetPassword', async () => {
+    it('resetPassword successful', async () => {
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const verifyToken =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+
+        await authService.verifyEmail({ token: verifyToken });
+
+        await authService.forgotPassword({ email: 'email@mail.com' });
+        const rawResetToken: string =
+            mockMailService.sendPasswordResetToken.mock.calls[0]![1];
+        await authService.resetPassword({
+            token: rawResetToken,
+            password: 'new-password',
+        });
+        const jwtToken = await authService.login(
+            { email: 'email@mail.com', password: 'new-password' },
+            () => 'jwt-token',
+        );
+        expect(jwtToken).toEqual('jwt-token');
+    });
+    it('throw PasswordResetTokenInvalidError when reset token is expired', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2000-01-01'));
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const verifyToken =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+
+        await authService.verifyEmail({ token: verifyToken });
+
+        await authService.forgotPassword({ email: 'email@mail.com' });
+        const rawResetToken: string =
+            mockMailService.sendPasswordResetToken.mock.calls[0]![1];
+        vi.setSystemTime(new Date('2000-01-02'));
+        await expect(
+            authService.resetPassword({
+                token: rawResetToken,
+                password: 'new-password',
+            }),
+        ).rejects.toThrow(PasswordResetTokenInvalidError);
+    });
+    it('throw PasswordResetTokenInvalidError when reset token has no userId', async () => {
+        await expect(
+            authService.resetPassword({
+                token: 'not-existent-token',
+                password: 'new-password',
+            }),
+        ).rejects.toThrow(PasswordResetTokenInvalidError);
     });
 });

@@ -26,4 +26,8 @@ export type UserRepo = {
         newResetPasswordToken: NewResetPasswordToken,
     ) => Promise<void>;
     invalidateResetPasswordTokens: (userId: number) => Promise<void>;
+    getUserIdFromPasswordResetToken: (
+        token: string,
+    ) => Promise<number | undefined>;
+    resetPassword: (userId: number, newPasswordHash: string) => Promise<void>;
 };

@@ -10,7 +10,7 @@ import type {
     UserWithRoles,
 } from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
@@ -143,6 +143,28 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
                 .update(schema.passwordResetTokens)
                 .set({ usedAt: new Date() })
                 .where(eq(schema.passwordResetTokens.userId, userId));
+        },
+        resetPassword: async (
+            userId: number,
+            newPasswordHash: string,
+        ): Promise<void> => {
+            await db
+                .update(schema.users)
+                .set({ passwordHash: newPasswordHash })
+                .where(eq(schema.users.id, userId));
+        },
+        getUserIdFromPasswordResetToken: async (
+            token: string,
+        ): Promise<number | undefined> => {
+            return await db.query.passwordResetTokens
+                .findFirst({
+                    where: and(
+                        eq(schema.passwordResetTokens.tokenHash, token),
+                        isNull(schema.passwordResetTokens.usedAt),
+                        gt(schema.passwordResetTokens.expiresAt, new Date()),
+                    ),
+                })
+                .then((token) => token?.userId);
         },
     };
 }
