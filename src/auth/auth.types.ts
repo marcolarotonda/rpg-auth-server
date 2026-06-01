@@ -14,7 +14,8 @@ export type JwtClaims = {
     roles: string[];
 };
 
-export type SignJwt = (payload: JwtClaims) => string;
+export type SignJwtAccess = (payload: JwtClaims) => string;
+export type SignJwtRefresh = (userId: string, jti: string) => string;
 
 export type LoginBody = Type.Static<typeof LoginBodySchema>;
 export type SignupBody = Type.Static<typeof SignupBodySchema>;
@@ -25,8 +26,21 @@ export type ResendVerificationBody = Type.Static<
 export type ForgotPasswordBody = Type.Static<typeof ForgotPasswordBodySchema>;
 export type ResetPasswordBody = Type.Static<typeof ResetPasswordBodySchema>;
 
+export type LoginResponse = {
+    accessToken: string;
+    refreshToken: string;
+};
+export type RefreshResponse = {
+    accessToken: string;
+    refreshToken: string;
+};
+
 export type AuthService = {
-    login: (loginInput: LoginBody, jwtSign: SignJwt) => Promise<string>;
+    login: (
+        loginInput: LoginBody,
+        jwtSignAccess: SignJwtAccess,
+        jwtSignRefresh: SignJwtRefresh,
+    ) => Promise<LoginResponse>;
     signup: (signupInput: SignupBody) => Promise<void>;
     verifyEmail: (verifyEmailInput: VerifyEmailQuery) => Promise<void>;
     resendVerificationEmail: (
@@ -34,4 +48,9 @@ export type AuthService = {
     ) => Promise<void>;
     forgotPassword: (forgotPasswordInput: ForgotPasswordBody) => Promise<void>;
     resetPassword: (resetPasswordInput: ResetPasswordBody) => Promise<void>;
+    refreshToken: (
+        jti: string,
+        jwtSignAccess: SignJwtAccess,
+        jwtSignRefresh: SignJwtRefresh,
+    ) => Promise<RefreshResponse>;
 };

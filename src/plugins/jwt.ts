@@ -17,10 +17,5 @@ export default fp(async (app) => {
                 path.join(dirname, '../../certs/public.key'),
             ),
         },
-        sign: {
-            algorithm: 'RS256',
-            iss: 'old-world-authenticator',
-            expiresIn: '6h',
-        },
     });
 });

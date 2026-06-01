@@ -2,15 +2,19 @@ import {
     EmailAlreadyExistsError,
     InvalidCredentialsError,
     PasswordResetTokenInvalidError,
+    RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import type {
     AuthService,
     ForgotPasswordBody,
     JwtClaims,
     LoginBody,
+    LoginResponse,
+    RefreshResponse,
     ResendVerificationBody,
     ResetPasswordBody,
-    SignJwt,
+    SignJwtAccess,
+    SignJwtRefresh,
     SignupBody,
     VerifyEmailQuery,
 } from '@/auth/auth.types.js';
@@ -27,8 +31,9 @@ export function createAuthService(
     return {
         login: async (
             loginInput: LoginBody,
-            jwtSign: SignJwt,
-        ): Promise<string> => {
+            jwtSignAccess: SignJwtAccess,
+            jwtSignRefresh: SignJwtRefresh,
+        ): Promise<LoginResponse> => {
             const { email: email, password } = loginInput;
             const user = await userRepo.getUserByEmailAndByVerified(
                 email,
@@ -38,8 +43,16 @@ export function createAuthService(
                 throw new InvalidCredentialsError();
             }
             const dto = toJwtClaims(user);
-            const token = jwtSign(dto);
-            return token;
+            const accessToken = jwtSignAccess(dto);
+            const jti = randomUUID();
+            const refreshToken = jwtSignRefresh(user.userId, jti);
+            const newRefreshToken = {
+                userId: user.id,
+                jti: jti,
+                expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            };
+            await userRepo.insertRefreshToken(newRefreshToken);
+            return { accessToken, refreshToken };
         },
         signup: async (signupInput: SignupBody): Promise<void> => {
             const { email: email, password } = signupInput;
@@ -128,6 +141,35 @@ export function createAuthService(
             }
             const hashedPassword = await encryptPassword(password);
             await userRepo.resetPassword(userId, hashedPassword);
+        },
+        refreshToken: async (
+            jti: string,
+            jwtSignAccess: SignJwtAccess,
+            jwtSignRefresh: SignJwtRefresh,
+        ): Promise<RefreshResponse> => {
+            const email = await userRepo.getUserEmailByRefreshToken(jti);
+            if (!email) {
+                throw new RefreshTokenInvalidError(jti);
+            }
+            await userRepo.revokeRefreshToken(jti);
+            const user = await userRepo.getUserByEmailAndByVerified(
+                email,
+                true,
+            );
+            if (!user) {
+                throw new RefreshTokenInvalidError(jti);
+            }
+            const dto = toJwtClaims(user);
+            const accessToken = jwtSignAccess(dto);
+            const newJti = randomUUID();
+            const refreshToken = jwtSignRefresh(user.userId, newJti);
+            const newRefreshToken = {
+                userId: user.id,
+                jti: newJti,
+                expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            };
+            await userRepo.insertRefreshToken(newRefreshToken);
+            return { accessToken, refreshToken };
         },
     };
 }

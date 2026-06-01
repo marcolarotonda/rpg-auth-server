@@ -2,6 +2,7 @@ import {
     forgotPasswordSchema,
     loginSchema,
     publicKeySchema,
+    refreshSchema,
     resendVerificationSchema,
     resetPasswordSchema,
     signupSchema,
@@ -13,11 +14,52 @@ import type { FastifyInstance } from 'fastify';
 
 const authRoutes = async (app: FastifyInstance) => {
     const typedApp = app.withTypeProvider<TypeBoxTypeProvider>();
-    const jwtSign = (payload: JwtClaims) => typedApp.jwt.sign(payload);
+    const jwtSignAccess = (payload: JwtClaims) =>
+        typedApp.signAccessToken(payload);
+    const jwtSignRefresh = (userId: string, jti: string) =>
+        typedApp.signRefreshToken(userId, jti);
 
     typedApp.post('/login', loginSchema, async (req, res) => {
-        const token = await typedApp.authService.login(req.body, jwtSign);
-        return res.code(200).send({ token: token });
+        const { accessToken, refreshToken } = await typedApp.authService.login(
+            req.body,
+            jwtSignAccess,
+            jwtSignRefresh,
+        );
+        return res
+            .setCookie('refreshToken', refreshToken, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict',
+                path: '/auth/v1/refresh',
+                maxAge: 30 * 24 * 60 * 60,
+            })
+            .code(200)
+            .send({ accessToken });
+    });
+
+    typedApp.post('/refresh', refreshSchema, async (req, res) => {
+        const oldRefreshToken = req.cookies.refreshToken;
+        if (!oldRefreshToken) {
+            return res
+                .code(400)
+                .send({ message: 'refreshToken cookie required' });
+        }
+        const { accessToken, refreshToken } =
+            await typedApp.authService.refreshToken(
+                oldRefreshToken,
+                jwtSignAccess,
+                jwtSignRefresh,
+            );
+        return res
+            .setCookie('refreshToken', refreshToken, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict',
+                path: '/auth/v1/refresh',
+                maxAge: 30 * 24 * 60 * 60,
+            })
+            .code(200)
+            .send({ accessToken });
     });
 
     typedApp.post('/signup', signupSchema, async (req, res) => {

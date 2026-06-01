@@ -4,6 +4,7 @@ import {
 } from '@/auth/auth.errors.js';
 import * as schema from '@/db/schema.js';
 import type {
+    NewRefreshToken,
     NewResetPasswordToken,
     NewUser,
     NewVerificationMail,
@@ -165,6 +166,33 @@ export function createUserRepo(db: NodePgDatabase<typeof schema>): UserRepo {
                     ),
                 })
                 .then((token) => token?.userId);
+        },
+        insertRefreshToken: async (
+            newRefreshToken: NewRefreshToken,
+        ): Promise<void> => {
+            await db.insert(schema.refreshTokens).values({
+                userId: newRefreshToken.userId,
+                jti: newRefreshToken.jti,
+                expiresAt: newRefreshToken.expiresAt,
+            });
+        },
+        revokeRefreshToken: async (jti: string): Promise<void> => {
+            await db
+                .update(schema.refreshTokens)
+                .set({ revoked: true })
+                .where(eq(schema.refreshTokens.jti, jti));
+        },
+        getUserEmailByRefreshToken: async (
+            jti: string,
+        ): Promise<string | undefined> => {
+            return await db.query.refreshTokens
+                .findFirst({
+                    where: eq(schema.refreshTokens.jti, jti),
+                    with: {
+                        user: true,
+                    },
+                })
+                .then((res) => res?.user.email);
         },
     };
 }

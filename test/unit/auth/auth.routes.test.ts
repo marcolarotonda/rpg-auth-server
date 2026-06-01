@@ -4,6 +4,7 @@ import {
     EmailVerifyTokenExpiredError,
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
+    RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import type { Container } from '@/types.js';
 import type { FastifyInstance } from 'fastify';
@@ -32,6 +33,7 @@ const mockAuthService = {
     resendVerificationEmail: vi.fn(),
     forgotPassword: vi.fn(),
     resetPassword: vi.fn(),
+    refreshToken: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -43,14 +45,23 @@ function apiUrl(url: string): string {
 }
 describe('login', () => {
     it('200', async () => {
-        mockAuthService.login.mockResolvedValue('jwt-token');
+        mockAuthService.login.mockResolvedValue({
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+        });
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/login'),
             body: { email: 'user@mail.com', password: 'password' },
         });
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual({ token: 'jwt-token' });
+        expect(response.json()).toEqual({
+            accessToken: 'access-token',
+        });
+        const setCookieHeader = response.headers['set-cookie'];
+        expect(setCookieHeader).toContain('refreshToken=refresh-token');
+        expect(setCookieHeader).toContain('HttpOnly');
+        expect(setCookieHeader).toContain('Path=/auth/v1/refresh');
     });
     it('400 when username is not email', async () => {
         const response = await app.inject({
@@ -313,5 +324,51 @@ describe('public-key', () => {
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ publicKey: 'public-key' });
+    });
+});
+describe('refresh', () => {
+    it('200', async () => {
+        mockAuthService.refreshToken.mockResolvedValue({
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+        });
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/refresh'),
+            cookies: { refreshToken: 'abc' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ accessToken: 'access-token' });
+        expect(mockAuthService.refreshToken).toHaveBeenCalledOnce();
+        const setCookieHeader = response.headers['set-cookie'];
+        expect(setCookieHeader).toContain('refreshToken=refresh-token');
+        expect(setCookieHeader).toContain('HttpOnly');
+        expect(setCookieHeader).toContain('Path=/auth/v1/refresh');
+    });
+    it('400 when cookies do not contain refreshToken', async () => {
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/refresh'),
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: 'refreshToken cookie required',
+        });
+        expect(mockAuthService.refreshToken).not.toHaveBeenCalled();
+    });
+    it('401 when refresh token is invalid', async () => {
+        mockAuthService.refreshToken.mockThrow(
+            new RefreshTokenInvalidError('jti'),
+        );
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/refresh'),
+            cookies: { refreshToken: 'abc' },
+        });
+        expect(response.statusCode).toBe(401);
+        expect(response.json()).toEqual({
+            message: 'refresh token jti is invalid',
+        });
+        expect(mockAuthService.refreshToken).toHaveBeenCalledOnce();
     });
 });

@@ -28,4 +28,10 @@ export type NewResetPasswordToken = {
     expiresAt: Date;
 };
 
+export type NewRefreshToken = {
+    userId: number;
+    jti: string;
+    expiresAt: Date;
+};
+
 export type DbContainer = ReturnType<typeof createDb>;

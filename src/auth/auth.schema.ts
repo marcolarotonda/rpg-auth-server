@@ -11,7 +11,7 @@ export const LoginBodySchema = Type.Object({
 });
 
 const LoginResponseSchema = Type.Object({
-    token: Type.String(),
+    accessToken: Type.String(),
 });
 
 const MessageSchema = Type.Object({
@@ -126,6 +126,26 @@ export const publicKeySchema = {
     schema: {
         response: {
             200: PublicKeyResponseSchema,
+        },
+    },
+};
+
+export const RefreshTokenSchema = Type.Object({
+    refreshToken: Type.String(),
+});
+
+const RefreshResponseSchema = Type.Object({
+    accessToken: Type.String(),
+});
+
+export const refreshSchema = {
+    schema: {
+        cookies: RefreshTokenSchema,
+        response: {
+            200: RefreshResponseSchema,
+            400: MessageSchema,
+            401: MessageSchema,
+            500: MessageSchema,
         },
     },
 };

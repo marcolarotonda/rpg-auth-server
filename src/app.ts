@@ -1,8 +1,10 @@
 import authRoutes from '@/auth/auth.routes.js';
+import authTokens from '@/plugins/auth-tokens.js';
 import errorHandler from '@/plugins/error-handler.js';
 import jwt from '@/plugins/jwt.js';
 import swagger from '@/plugins/swagger.js';
 import type { Container } from '@/types.js';
+import cookie from '@fastify/cookie';
 import Fastify from 'fastify';
 
 export default function build(container: Container, opts = {}) {
@@ -14,7 +16,9 @@ export default function build(container: Container, opts = {}) {
     app.decorate('apiPrefix', container.apiPrefix);
 
     app.register(swagger);
+    app.register(cookie);
     app.register(jwt);
+    app.register(authTokens);
     app.register(errorHandler);
 
     app.register(authRoutes, {

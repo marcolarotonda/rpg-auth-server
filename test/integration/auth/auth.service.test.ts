@@ -16,6 +16,7 @@ import {
     PostgreSqlContainer,
     StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
+import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import fs from 'node:fs/promises';
 import type { Pool } from 'pg';
@@ -101,8 +102,15 @@ describe('login', () => {
         await authService.signup(credentials);
         const rawToken = mockMailService.sendVerificationMail.mock.calls[0]![1];
         await authService.verifyEmail({ token: rawToken });
-        const token = await authService.login(credentials, () => 'token');
-        expect(token).toEqual('token');
+        const token = await authService.login(
+            credentials,
+            () => 'access-token',
+            () => 'refresh-token',
+        );
+        expect(token).toEqual({
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+        });
     });
     it('throw InvalidCredentialsError with wrong password', async () => {
         const credentials = { email: 'email@mail.com', password: 'password' };
@@ -112,7 +120,11 @@ describe('login', () => {
             password: 'wrong-password',
         };
         await expect(
-            authService.login(wrongCredentails, () => 'token'),
+            authService.login(
+                wrongCredentails,
+                () => 'access-token',
+                () => 'refresh-token',
+            ),
         ).rejects.toThrow(InvalidCredentialsError);
     });
     it('throw InvalidCredentialsError with wrong email', async () => {
@@ -126,7 +138,11 @@ describe('login', () => {
             password: 'password',
         };
         await expect(
-            authService.login(wrongCredentails, () => 'token'),
+            authService.login(
+                wrongCredentails,
+                () => 'access-token',
+                () => 'refresh-token',
+            ),
         ).rejects.toThrow(InvalidCredentialsError);
     });
 });
@@ -253,9 +269,13 @@ describe('resetPassword', async () => {
         });
         const jwtToken = await authService.login(
             { email: 'email@mail.com', password: 'new-password' },
-            () => 'jwt-token',
+            () => 'access-token',
+            () => 'refresh-token',
         );
-        expect(jwtToken).toEqual('jwt-token');
+        expect(jwtToken).toEqual({
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+        });
     });
     it('throw PasswordResetTokenInvalidError when reset token is expired', async () => {
         vi.useFakeTimers();
@@ -285,5 +305,66 @@ describe('resetPassword', async () => {
                 password: 'new-password',
             }),
         ).rejects.toThrow(PasswordResetTokenInvalidError);
+    });
+});
+describe('refresh', () => {
+    it('refreshToken successful', async () => {
+        //setup
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const verifyToken =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+        await authService.verifyEmail({ token: verifyToken });
+        let accessCounter = 0;
+        let refreshCounter = 0;
+        const jwtSignAccess = () => `access-token${accessCounter++}`;
+        const jwtSignRefresh = () => `refresh-token${refreshCounter++}`;
+        const loginResponse = await authService.login(
+            { email: 'email@mail.com', password: 'password' },
+            jwtSignAccess,
+            jwtSignRefresh,
+        );
+
+        //fetch refresh token from db
+        const user = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(user).toBeTruthy();
+
+        const [oldRefreshTokenDbRow] = await db
+            .select()
+            .from(schema.refreshTokens)
+            .where(eq(schema.refreshTokens.userId, user!.id))
+            .limit(1);
+        expect(oldRefreshTokenDbRow).toBeTruthy();
+        expect(oldRefreshTokenDbRow!.revoked).toBe(false);
+
+        //refresh!
+        const { accessToken, refreshToken } = await authService.refreshToken(
+            oldRefreshTokenDbRow!.jti,
+            jwtSignAccess,
+            jwtSignRefresh,
+        );
+        expect(accessToken).not.toEqual(loginResponse.accessToken);
+        expect(refreshToken).not.toEqual(loginResponse.refreshToken);
+
+        //refetch old token to verify it is revoked
+        const [revokedTokenDbRow] = await db
+            .select()
+            .from(schema.refreshTokens)
+            .where(eq(schema.refreshTokens.id, oldRefreshTokenDbRow!.id))
+            .limit(1);
+        expect(revokedTokenDbRow).toBeTruthy();
+        expect(revokedTokenDbRow!.revoked).toBe(true);
+
+        //check that there is a new non revoked token
+        const refreshTokens = await db
+            .select()
+            .from(schema.refreshTokens)
+            .where(eq(schema.refreshTokens.userId, user!.id));
+        expect(refreshTokens).toHaveLength(2);
+        const activeTokens = refreshTokens.filter((t) => !t.revoked);
+        expect(activeTokens).toHaveLength(1);
     });
 });

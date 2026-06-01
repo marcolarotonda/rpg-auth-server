@@ -1,4 +1,5 @@
 import type {
+    NewRefreshToken,
     NewResetPasswordToken,
     NewUser,
     NewVerificationMail,
@@ -30,4 +31,7 @@ export type UserRepo = {
         token: string,
     ) => Promise<number | undefined>;
     resetPassword: (userId: number, newPasswordHash: string) => Promise<void>;
+    insertRefreshToken: (newRefreshToken: NewRefreshToken) => Promise<void>;
+    revokeRefreshToken: (jti: string) => Promise<void>;
+    getUserEmailByRefreshToken: (jti: string) => Promise<string | undefined>;
 };

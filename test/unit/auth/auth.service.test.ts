@@ -4,9 +4,15 @@ import {
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
     PasswordResetTokenInvalidError,
+    RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import { createAuthService } from '@/auth/auth.service.js';
-import type { LoginBody, SignJwt, SignupBody } from '@/auth/auth.types.js';
+import type {
+    LoginBody,
+    SignJwtAccess,
+    SignJwtRefresh,
+    SignupBody,
+} from '@/auth/auth.types.js';
 import type { AuthService } from '@/auth/auth.types.js';
 import bcrypt from 'bcryptjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +28,9 @@ const mockRepo = {
     invalidateResetPasswordTokens: vi.fn(),
     getUserIdFromPasswordResetToken: vi.fn(),
     resetPassword: vi.fn(),
+    insertRefreshToken: vi.fn(),
+    revokeRefreshToken: vi.fn(),
+    getUserEmailByRefreshToken: vi.fn(),
 };
 
 const mockMailService = {
@@ -45,10 +54,12 @@ beforeEach(() => {
 
 describe('login', () => {
     let loginInput: LoginBody;
-    let jwtSign: SignJwt;
+    let jwtSignAccess: SignJwtAccess;
+    let jwtSignRefresh: SignJwtRefresh;
     beforeEach(async () => {
         loginInput = { email: 'email@mail.com', password: 'password' };
-        jwtSign = vi.fn(() => 'token');
+        jwtSignAccess = vi.fn(() => 'access-token');
+        jwtSignRefresh = vi.fn(() => 'refresh-token');
     });
 
     it('return jwt token', async () => {
@@ -66,21 +77,34 @@ describe('login', () => {
             userRoles: [],
         };
         mockRepo.getUserByEmailAndByVerified.mockResolvedValue(user);
-        const token = await authService.login(loginInput, jwtSign);
-        expect(token).toBe('token');
+        const token = await authService.login(
+            loginInput,
+            jwtSignAccess,
+            jwtSignRefresh,
+        );
+        expect(token).toEqual({
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+        });
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.insertRefreshToken).toHaveBeenCalledOnce();
     });
     it('throw InvalidCredentialsError when user does not exist', async () => {
         mockRepo.getUserByEmailAndByVerified.mockResolvedValue(undefined);
-        await expect(authService.login(loginInput, jwtSign)).rejects.toThrow(
-            InvalidCredentialsError,
-        );
+        await expect(
+            authService.login(loginInput, jwtSignAccess, jwtSignRefresh),
+        ).rejects.toThrow(InvalidCredentialsError);
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.insertRefreshToken).not.toHaveBeenCalled();
     });
     it('throw InvalidCredentialsError when wrong password', async () => {
         //@ts-expect-error boolean
         vi.mocked(bcrypt.compare).mockResolvedValue(false);
-        await expect(authService.login(loginInput, jwtSign)).rejects.toThrow(
-            InvalidCredentialsError,
-        );
+        await expect(
+            authService.login(loginInput, jwtSignAccess, jwtSignRefresh),
+        ).rejects.toThrow(InvalidCredentialsError);
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.insertRefreshToken).not.toHaveBeenCalled();
     });
 });
 describe('signup', () => {
@@ -217,5 +241,58 @@ describe('reset-password', () => {
         ).rejects.toThrow(PasswordResetTokenInvalidError);
         expect(mockRepo.getUserIdFromPasswordResetToken).toHaveBeenCalledOnce();
         expect(mockRepo.resetPassword).not.toHaveBeenCalled();
+    });
+});
+describe('refreshToken', () => {
+    it('refreshToken successful', async () => {
+        mockRepo.getUserEmailByRefreshToken.mockReturnValue('email@mail.com');
+        const user = {
+            id: 1,
+            userId: 'random-uuid',
+            username: 'email@mail.com',
+            passwordHash: 'hashed-password',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lastLogin: null,
+            userRoles: [],
+        };
+        mockRepo.getUserByEmailAndByVerified.mockReturnValue(user);
+        const { accessToken, refreshToken } = await authService.refreshToken(
+            'jti',
+            () => 'access-token',
+            () => 'refresh-token',
+        );
+        expect(accessToken).toEqual('access-token');
+        expect(refreshToken).toEqual('refresh-token');
+        expect(mockRepo.getUserEmailByRefreshToken).toHaveBeenCalledOnce();
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.insertRefreshToken).toHaveBeenCalledOnce();
+    });
+    it('throw RefreshTokenInvalidError when no email is found for given token', async () => {
+        mockRepo.getUserEmailByRefreshToken.mockReturnValue(undefined);
+        await expect(
+            authService.refreshToken(
+                'jti',
+                () => 'access-token',
+                () => 'refresh-token',
+            ),
+        ).rejects.toThrow(RefreshTokenInvalidError);
+        expect(mockRepo.getUserEmailByRefreshToken).toHaveBeenCalledOnce();
+        expect(mockRepo.getUserByEmailAndByVerified).not.toHaveBeenCalled();
+        expect(mockRepo.insertRefreshToken).not.toHaveBeenCalled();
+    });
+    it('throw RefreshTokenInvalidError when no user is found for fetched email', async () => {
+        mockRepo.getUserEmailByRefreshToken.mockReturnValue('email@mail.com');
+        mockRepo.getUserByEmailAndByVerified.mockReturnValue(undefined);
+        await expect(
+            authService.refreshToken(
+                'jti',
+                () => 'access-token',
+                () => 'refresh-token',
+            ),
+        ).rejects.toThrow(RefreshTokenInvalidError);
+        expect(mockRepo.getUserEmailByRefreshToken).toHaveBeenCalledOnce();
+        expect(mockRepo.getUserByEmailAndByVerified).toHaveBeenCalledOnce();
+        expect(mockRepo.insertRefreshToken).not.toHaveBeenCalled();
     });
 });

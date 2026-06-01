@@ -65,10 +65,22 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
     usedAt: timestamp('used_at'),
 });
 
+export const refreshTokens = pgTable('refresh_tokens', {
+    id: serial().primaryKey(),
+    userId: integer('user_id')
+        .notNull()
+        .references(() => users.id),
+    jti: uuid().unique().notNull(),
+    revoked: boolean().notNull().default(false),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    expiresAt: timestamp('expires_at').notNull(),
+});
+
 export const userRelations = relations(users, ({ many }) => ({
     userRoles: many(userRoles),
     emailVerificationTokens: many(emailVerificationTokens),
     passwordResetTokens: many(passwordResetTokens),
+    refreshTokens: many(refreshTokens),
 }));
 
 export const userRolesRelations = relations(userRoles, ({ one }) => ({
@@ -101,3 +113,10 @@ export const passwordResetTokensRelation = relations(
         }),
     }),
 );
+
+export const refreshTokensRelation = relations(refreshTokens, ({ one }) => ({
+    user: one(users, {
+        fields: [refreshTokens.userId],
+        references: [users.id],
+    }),
+}));
