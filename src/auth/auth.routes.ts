@@ -1,6 +1,7 @@
 import {
     forgotPasswordSchema,
     loginSchema,
+    publicKeySchema,
     resendVerificationSchema,
     resetPasswordSchema,
     signupSchema,
@@ -55,6 +56,9 @@ const authRoutes = async (app: FastifyInstance) => {
         const { token, password } = req.body;
         await typedApp.authService.resetPassword({ token, password });
         return res.code(200).send({ message: 'Password reset completed' });
+    });
+    typedApp.get('/public-key', publicKeySchema, async (_, res) => {
+        res.code(200).send({ publicKey: typedApp.publicKey });
     });
 };
 

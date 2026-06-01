@@ -6,9 +6,12 @@ export type Config = {
     databaseUrl: string;
     resendApiKey: string;
     resendMail: string;
+    apiPrefix: string;
 };
 export type Container = {
     dbContainer: DbContainer;
     userRepo: UserRepo;
     authService: AuthService;
+    publicKey: string;
+    apiPrefix: string;
 };

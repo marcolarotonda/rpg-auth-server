@@ -5,18 +5,20 @@ import {
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
 } from '@/auth/auth.errors.js';
-import { apiUrl } from '@/const.js';
 import type { Container } from '@/types.js';
 import type { FastifyInstance } from 'fastify';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let app: FastifyInstance;
 
+const apiPrefix = 'api-prefix';
 beforeAll(async () => {
     const container: Container = {
         dbContainer: {} as Container['dbContainer'],
         userRepo: {} as Container['userRepo'],
         authService: mockAuthService,
+        publicKey: 'public-key',
+        apiPrefix: apiPrefix,
     };
 
     app = build(container);
@@ -36,6 +38,9 @@ beforeEach(async () => {
     vi.clearAllMocks();
 });
 
+function apiUrl(url: string): string {
+    return `${apiPrefix}${url}`;
+}
 describe('login', () => {
     it('200', async () => {
         mockAuthService.login.mockResolvedValue('jwt-token');
@@ -298,5 +303,15 @@ describe('reset-password', async () => {
         expect(response.json()).toEqual({
             message: 'body/token must NOT have fewer than 64 characters',
         });
+    });
+});
+describe('public-key', () => {
+    it('200', async () => {
+        const response = await app.inject({
+            method: 'GET',
+            url: apiUrl('/public-key'),
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ publicKey: 'public-key' });
     });
 });

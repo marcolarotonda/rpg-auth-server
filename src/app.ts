@@ -1,5 +1,4 @@
 import authRoutes from '@/auth/auth.routes.js';
-import { apiPrefix } from '@/const.js';
 import errorHandler from '@/plugins/error-handler.js';
 import jwt from '@/plugins/jwt.js';
 import swagger from '@/plugins/swagger.js';
@@ -11,13 +10,15 @@ export default function build(container: Container, opts = {}) {
     const app = Fastify(opts);
 
     app.decorate('authService', container.authService);
+    app.decorate('publicKey', container.publicKey);
+    app.decorate('apiPrefix', container.apiPrefix);
 
     app.register(swagger);
     app.register(jwt);
     app.register(errorHandler);
 
     app.register(authRoutes, {
-        prefix: apiPrefix,
+        prefix: container.apiPrefix,
     });
 
     return app;

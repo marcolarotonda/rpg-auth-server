@@ -118,3 +118,14 @@ export const resetPasswordSchema = {
         },
     },
 };
+
+const PublicKeyResponseSchema = Type.Object({
+    publicKey: Type.String(),
+});
+export const publicKeySchema = {
+    schema: {
+        response: {
+            200: PublicKeyResponseSchema,
+        },
+    },
+};

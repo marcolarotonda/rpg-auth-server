@@ -2,29 +2,30 @@ import build from '@/app.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import { createDb } from '@/db/db.js';
 import { createUserRepo } from '@/db/user.repo.js';
+import { createMailService } from '@/mail/mail.service.js';
 import type { Config, Container } from '@/types.js';
 import 'dotenv/config';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { Resend } from 'resend';
-
-import { createMailService } from './mail/mail.service.js';
 
 const start = async () => {
     const config = readConfig();
-    const container = buildContainer(config);
-    const fs = build(container, {
+    const container = await buildContainer(config);
+    const app = build(container, {
         logger: { level: 'info', transport: { target: 'pino-pretty' } },
     });
     try {
-        await fs.listen({ port: 3000 });
+        await app.listen({ port: 3000 });
     } catch (err) {
-        fs.log.error(err);
+        app.log.error(err);
         process.exit(1);
     }
 };
 
 await start();
 
-function buildContainer(config: Config): Container {
+async function buildContainer(config: Config): Promise<Container> {
     const dbContainer = createDb(config.databaseUrl);
     const userRepo = createUserRepo(dbContainer.db);
     const resend = new Resend(config.resendApiKey);
@@ -33,10 +34,17 @@ function buildContainer(config: Config): Container {
         from: config.resendMail,
     });
     const authService = createAuthService(userRepo, emailService);
+    const publicKey = await fs.readFile(
+        path.join(process.cwd(), 'certs/public.key'),
+        'utf8',
+    );
+    const apiPrefix = config.apiPrefix;
     return {
         dbContainer,
         userRepo,
         authService,
+        publicKey,
+        apiPrefix,
     };
 }
 
@@ -53,9 +61,14 @@ function readConfig(): Config {
     if (!resendMail) {
         throw new Error('RESEND_MAIL missing');
     }
+    const apiPrefix = process.env.API_PREFIX;
+    if (!apiPrefix) {
+        throw new Error('API_PREFIX missing');
+    }
     return {
         databaseUrl,
         resendApiKey,
         resendMail,
+        apiPrefix,
     };
 }
