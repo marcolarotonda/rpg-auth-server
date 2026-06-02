@@ -34,6 +34,7 @@ const mockAuthService = {
     forgotPassword: vi.fn(),
     resetPassword: vi.fn(),
     refreshToken: vi.fn(),
+    logout: vi.fn(),
 };
 
 beforeEach(async () => {
@@ -61,7 +62,7 @@ describe('login', () => {
         const setCookieHeader = response.headers['set-cookie'];
         expect(setCookieHeader).toContain('refreshToken=refresh-token');
         expect(setCookieHeader).toContain('HttpOnly');
-        expect(setCookieHeader).toContain('Path=/auth/v1/refresh');
+        expect(setCookieHeader).toContain('Path=/auth/v1');
     });
     it('400 when username is not email', async () => {
         const response = await app.inject({
@@ -343,14 +344,14 @@ describe('refresh', () => {
         const setCookieHeader = response.headers['set-cookie'];
         expect(setCookieHeader).toContain('refreshToken=refresh-token');
         expect(setCookieHeader).toContain('HttpOnly');
-        expect(setCookieHeader).toContain('Path=/auth/v1/refresh');
+        expect(setCookieHeader).toContain('Path=/auth/v1');
     });
-    it('400 when cookies do not contain refreshToken', async () => {
+    it('401 when cookies do not contain refreshToken', async () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/refresh'),
         });
-        expect(response.statusCode).toBe(400);
+        expect(response.statusCode).toBe(401);
         expect(response.json()).toEqual({
             message: 'refreshToken cookie required',
         });
@@ -370,5 +371,26 @@ describe('refresh', () => {
             message: 'refresh token jti is invalid',
         });
         expect(mockAuthService.refreshToken).toHaveBeenCalledOnce();
+    });
+});
+describe('logout', () => {
+    it('204 when logout successful', async () => {
+        const response = await app.inject({
+            method: 'PATCH',
+            url: apiUrl('/logout'),
+            cookies: { refreshToken: 'abc' },
+        });
+        expect(response.statusCode).toBe(204);
+        expect(mockAuthService.logout).toHaveBeenCalledOnce();
+        const setCookieHeader = response.headers['set-cookie'];
+        expect(setCookieHeader).toContain('refreshToken=;');
+    });
+    it('204 when refresh token is missing', async () => {
+        const response = await app.inject({
+            method: 'PATCH',
+            url: apiUrl('/logout'),
+        });
+        expect(response.statusCode).toBe(204);
+        expect(mockAuthService.logout).not.toHaveBeenCalled();
     });
 });

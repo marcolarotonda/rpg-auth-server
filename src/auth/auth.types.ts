@@ -16,6 +16,12 @@ export type JwtClaims = {
 
 export type SignJwtAccess = (payload: JwtClaims) => string;
 export type SignJwtRefresh = (userId: string, jti: string) => string;
+export type JwtRefreshClaims = {
+    sub: string;
+    jti: string;
+    type: 'refresh';
+};
+export type VerifyJwtRefresh = (token: string) => JwtRefreshClaims;
 
 export type LoginBody = Type.Static<typeof LoginBodySchema>;
 export type SignupBody = Type.Static<typeof SignupBodySchema>;
@@ -52,5 +58,10 @@ export type AuthService = {
         jti: string,
         jwtSignAccess: SignJwtAccess,
         jwtSignRefresh: SignJwtRefresh,
+        jwtVerifyRefresh: VerifyJwtRefresh,
     ) => Promise<RefreshResponse>;
+    logout: (
+        refreshToken: string,
+        jwtVerifyRefresh: VerifyJwtRefresh,
+    ) => Promise<void>;
 };

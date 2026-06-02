@@ -143,8 +143,17 @@ export const refreshSchema = {
         cookies: RefreshTokenSchema,
         response: {
             200: RefreshResponseSchema,
-            400: MessageSchema,
             401: MessageSchema,
+            500: MessageSchema,
+        },
+    },
+};
+
+export const logoutSchema = {
+    schema: {
+        cookies: RefreshTokenSchema,
+        response: {
+            204: Type.Null(),
             500: MessageSchema,
         },
     },

@@ -316,9 +316,19 @@ describe('refresh', () => {
             mockMailService.sendVerificationMail.mock.calls[0]![1];
         await authService.verifyEmail({ token: verifyToken });
         let accessCounter = 0;
-        let refreshCounter = 0;
         const jwtSignAccess = () => `access-token${accessCounter++}`;
-        const jwtSignRefresh = () => `refresh-token${refreshCounter++}`;
+        const jwtSignRefresh = (userId: string, jti: string) =>
+            JSON.stringify({
+                sub: userId,
+                jti: jti,
+                type: 'refresh',
+            });
+        const jwtVerifyRefresh = (token: string) =>
+            JSON.parse(token) as {
+                sub: string;
+                jti: string;
+                type: 'refresh';
+            };
         const loginResponse = await authService.login(
             { email: 'email@mail.com', password: 'password' },
             jwtSignAccess,
@@ -342,9 +352,10 @@ describe('refresh', () => {
 
         //refresh!
         const { accessToken, refreshToken } = await authService.refreshToken(
-            oldRefreshTokenDbRow!.jti,
+            loginResponse.refreshToken,
             jwtSignAccess,
             jwtSignRefresh,
+            jwtVerifyRefresh,
         );
         expect(accessToken).not.toEqual(loginResponse.accessToken);
         expect(refreshToken).not.toEqual(loginResponse.refreshToken);
@@ -366,5 +377,61 @@ describe('refresh', () => {
         expect(refreshTokens).toHaveLength(2);
         const activeTokens = refreshTokens.filter((t) => !t.revoked);
         expect(activeTokens).toHaveLength(1);
+    });
+});
+describe('logout', () => {
+    it('logout successful', async () => {
+        //setup
+        const signupInput = { email: 'email@mail.com', password: 'password' };
+        await authService.signup(signupInput);
+        const verifyToken =
+            mockMailService.sendVerificationMail.mock.calls[0]![1];
+        await authService.verifyEmail({ token: verifyToken });
+        let accessCounter = 0;
+        const jwtSignAccess = () => `access-token${accessCounter++}`;
+        const jwtSignRefresh = (userId: string, jti: string) =>
+            JSON.stringify({
+                sub: userId,
+                jti: jti,
+                type: 'refresh',
+            });
+        const jwtVerifyRefresh = (token: string) =>
+            JSON.parse(token) as {
+                sub: string;
+                jti: string;
+                type: 'refresh';
+            };
+        const loginResponse = await authService.login(
+            { email: 'email@mail.com', password: 'password' },
+            jwtSignAccess,
+            jwtSignRefresh,
+        );
+
+        //fetch refresh token from db
+        const user = await userRepo.getUserByEmailAndByVerified(
+            'email@mail.com',
+            true,
+        );
+        expect(user).toBeTruthy();
+
+        const [refreshTokenDbRow] = await db
+            .select()
+            .from(schema.refreshTokens)
+            .where(eq(schema.refreshTokens.userId, user!.id))
+            .limit(1);
+        expect(refreshTokenDbRow).toBeTruthy();
+        expect(refreshTokenDbRow!.revoked).toBe(false);
+
+        //logout
+        await authService.logout(loginResponse.refreshToken, jwtVerifyRefresh);
+
+        //refetch token to verify it is revoked
+        const [revokedTokenDbRow] = await db
+            .select()
+            .from(schema.refreshTokens)
+            .where(eq(schema.refreshTokens.id, refreshTokenDbRow!.id))
+            .limit(1);
+        expect(revokedTokenDbRow).toBeTruthy();
+        expect(revokedTokenDbRow!.revoked).toBe(true);
     });
 });

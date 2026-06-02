@@ -17,6 +17,7 @@ import type {
     SignJwtRefresh,
     SignupBody,
     VerifyEmailQuery,
+    VerifyJwtRefresh,
 } from '@/auth/auth.types.js';
 import type { UserWithRoles } from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
@@ -49,7 +50,7 @@ export function createAuthService(
             const newRefreshToken = {
                 userId: user.id,
                 jti: jti,
-                expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+                expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
             };
             await userRepo.insertRefreshToken(newRefreshToken);
             return { accessToken, refreshToken };
@@ -143,13 +144,15 @@ export function createAuthService(
             await userRepo.resetPassword(userId, hashedPassword);
         },
         refreshToken: async (
-            jti: string,
+            token: string,
             jwtSignAccess: SignJwtAccess,
             jwtSignRefresh: SignJwtRefresh,
+            jwtVerifyRefresh: VerifyJwtRefresh,
         ): Promise<RefreshResponse> => {
+            const jti = jwtVerifyRefresh(token).jti;
             const email = await userRepo.getUserEmailByRefreshToken(jti);
             if (!email) {
-                throw new RefreshTokenInvalidError(jti);
+                throw new RefreshTokenInvalidError(token);
             }
             await userRepo.revokeRefreshToken(jti);
             const user = await userRepo.getUserByEmailAndByVerified(
@@ -157,7 +160,7 @@ export function createAuthService(
                 true,
             );
             if (!user) {
-                throw new RefreshTokenInvalidError(jti);
+                throw new RefreshTokenInvalidError(token);
             }
             const dto = toJwtClaims(user);
             const accessToken = jwtSignAccess(dto);
@@ -166,10 +169,17 @@ export function createAuthService(
             const newRefreshToken = {
                 userId: user.id,
                 jti: newJti,
-                expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+                expiresAt: new Date(Date.now() + 30 * 60 * 60 * 1000),
             };
             await userRepo.insertRefreshToken(newRefreshToken);
             return { accessToken, refreshToken };
+        },
+        logout: async (
+            refreshToken: string,
+            jwtVerifyRefresh: VerifyJwtRefresh,
+        ): Promise<void> => {
+            const jti = jwtVerifyRefresh(refreshToken).jti;
+            await userRepo.revokeRefreshToken(jti);
         },
     };
 }

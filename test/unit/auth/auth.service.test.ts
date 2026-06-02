@@ -258,9 +258,10 @@ describe('refreshToken', () => {
         };
         mockRepo.getUserByEmailAndByVerified.mockReturnValue(user);
         const { accessToken, refreshToken } = await authService.refreshToken(
-            'jti',
+            'refresh-token',
             () => 'access-token',
             () => 'refresh-token',
+            () => ({ sub: 'sub', jti: 'jti', type: 'refresh' }),
         );
         expect(accessToken).toEqual('access-token');
         expect(refreshToken).toEqual('refresh-token');
@@ -275,6 +276,7 @@ describe('refreshToken', () => {
                 'jti',
                 () => 'access-token',
                 () => 'refresh-token',
+                () => ({ sub: 'sub', jti: 'jti', type: 'refresh' }),
             ),
         ).rejects.toThrow(RefreshTokenInvalidError);
         expect(mockRepo.getUserEmailByRefreshToken).toHaveBeenCalledOnce();
@@ -289,6 +291,7 @@ describe('refreshToken', () => {
                 'jti',
                 () => 'access-token',
                 () => 'refresh-token',
+                () => ({ sub: 'sub', jti: 'jti', type: 'refresh' }),
             ),
         ).rejects.toThrow(RefreshTokenInvalidError);
         expect(mockRepo.getUserEmailByRefreshToken).toHaveBeenCalledOnce();
