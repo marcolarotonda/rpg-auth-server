@@ -394,3 +394,38 @@ describe('logout', () => {
         expect(mockAuthService.logout).not.toHaveBeenCalled();
     });
 });
+describe('me', () => {
+    it('400 when missing jwt token', async () => {
+        const response = await app.inject({
+            method: 'GET',
+            url: apiUrl('/me'),
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+            message: "headers must have required property 'authorization'",
+        });
+    });
+    it('401 when invalid jwt token', async () => {
+        const response = await app.inject({
+            method: 'GET',
+            url: apiUrl('/me'),
+            headers: { authorization: 'Bearer invalid-token' },
+        });
+        expect(response.statusCode).toBe(401);
+    });
+    it('200 when valid jwt token', async () => {
+        const jwtClaims = {
+            userId: 'user-id',
+            email: 'user@mail.com',
+            roles: ['user'],
+        };
+        const token = app.jwt.sign(jwtClaims);
+        const response = await app.inject({
+            method: 'GET',
+            url: apiUrl('/me'),
+            headers: { authorization: `Bearer ${token}` },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual(jwtClaims);
+    });
+});

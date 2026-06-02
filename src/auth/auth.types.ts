@@ -8,13 +8,13 @@ import type {
 } from '@/auth/auth.schema.js';
 import type Type from 'typebox';
 
-export type JwtClaims = {
+export type JwtAccessClaims = {
     userId: string;
     email: string;
     roles: string[];
 };
 
-export type SignJwtAccess = (payload: JwtClaims) => string;
+export type SignJwtAccess = (payload: JwtAccessClaims) => string;
 export type SignJwtRefresh = (userId: string, jti: string) => string;
 export type JwtRefreshClaims = {
     sub: string;
@@ -22,6 +22,7 @@ export type JwtRefreshClaims = {
     type: 'refresh';
 };
 export type VerifyJwtRefresh = (token: string) => JwtRefreshClaims;
+export type VerifyJwtAcces = (token: string) => JwtAccessClaims;
 
 export type LoginBody = Type.Static<typeof LoginBodySchema>;
 export type SignupBody = Type.Static<typeof SignupBodySchema>;

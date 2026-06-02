@@ -7,7 +7,7 @@ import {
 import type {
     AuthService,
     ForgotPasswordBody,
-    JwtClaims,
+    JwtAccessClaims,
     LoginBody,
     LoginResponse,
     RefreshResponse,
@@ -184,7 +184,7 @@ export function createAuthService(
     };
 }
 
-function toJwtClaims(user: UserWithRoles): JwtClaims {
+function toJwtClaims(user: UserWithRoles): JwtAccessClaims {
     return {
         userId: user.userId,
         email: user.email,

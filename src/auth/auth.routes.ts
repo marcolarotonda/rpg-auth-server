@@ -2,6 +2,7 @@ import {
     forgotPasswordSchema,
     loginSchema,
     logoutSchema,
+    meSchema,
     publicKeySchema,
     refreshSchema,
     resendVerificationSchema,
@@ -9,17 +10,17 @@ import {
     signupSchema,
     verifyEmailSchema,
 } from '@/auth/auth.schema.js';
-import type { JwtClaims, JwtRefreshClaims } from '@/auth/auth.types.js';
+import type { JwtAccessClaims, JwtRefreshClaims } from '@/auth/auth.types.js';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
 
 const authRoutes = async (app: FastifyInstance) => {
     const typedApp = app.withTypeProvider<TypeBoxTypeProvider>();
-    const jwtSignAccess = (payload: JwtClaims) =>
+    const jwtSignAccess = (payload: JwtAccessClaims) =>
         typedApp.signAccessToken(payload);
     const jwtSignRefresh = (userId: string, jti: string) =>
         typedApp.signRefreshToken(userId, jti);
-    const jwtVerify = (token: string) =>
+    const jwtVerifyRefresh = (token: string) =>
         typedApp.jwt.verify<JwtRefreshClaims>(token);
 
     typedApp.post('/login', loginSchema, async (req, res) => {
@@ -52,7 +53,7 @@ const authRoutes = async (app: FastifyInstance) => {
                 oldRefreshToken,
                 jwtSignAccess,
                 jwtSignRefresh,
-                jwtVerify,
+                jwtVerifyRefresh,
             );
         return res
             .setCookie('refreshToken', refreshToken, {
@@ -111,13 +112,17 @@ const authRoutes = async (app: FastifyInstance) => {
         if (!refreshToken) {
             return res.code(204).send(null);
         }
-        await typedApp.authService.logout(refreshToken, jwtVerify);
+        await typedApp.authService.logout(refreshToken, jwtVerifyRefresh);
         return res
             .clearCookie('refreshToken', {
                 path: '/auth/v1',
             })
             .code(204)
             .send(null);
+    });
+
+    typedApp.get('/me', meSchema, async (req, res) => {
+        return res.code(200).send(req.user);
     });
 };
 

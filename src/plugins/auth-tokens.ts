@@ -1,8 +1,8 @@
-import type { JwtClaims } from '@/auth/auth.types.js';
+import type { JwtAccessClaims } from '@/auth/auth.types.js';
 import fp from 'fastify-plugin';
 
 export default fp(async (app) => {
-    app.decorate('signAccessToken', (payload: JwtClaims) => {
+    app.decorate('signAccessToken', (payload: JwtAccessClaims) => {
         return app.jwt.sign(payload, {
             expiresIn: '15m',
             algorithm: 'RS256',

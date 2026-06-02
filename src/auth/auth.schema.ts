@@ -1,3 +1,4 @@
+import { authenticate } from '@/auth/auth.handlers.js';
 import { Type } from 'typebox';
 
 export const LoginBodySchema = Type.Object({
@@ -154,6 +155,25 @@ export const logoutSchema = {
         cookies: RefreshTokenSchema,
         response: {
             204: Type.Null(),
+            500: MessageSchema,
+        },
+    },
+};
+
+export const MeResponseSchema = Type.Object({
+    userId: Type.String({ format: 'uuid' }),
+    email: Type.String({ format: 'email' }),
+    roles: Type.Array(Type.String()),
+});
+export const meSchema = {
+    preHandler: [authenticate],
+    schema: {
+        headers: Type.Object({
+            authorization: Type.String(),
+        }),
+        response: {
+            200: MeResponseSchema,
+            401: MessageSchema,
             500: MessageSchema,
         },
     },
