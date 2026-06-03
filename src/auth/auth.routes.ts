@@ -11,6 +11,7 @@ import {
     verifyEmailSchema,
 } from '@/auth/auth.schema.js';
 import type { JwtAccessClaims, JwtRefreshClaims } from '@/auth/auth.types.js';
+import type { CookieSerializeOptions } from '@fastify/cookie';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
 
@@ -29,14 +30,7 @@ const authRoutes = async (app: FastifyInstance) => {
             jwtSignAccess,
             jwtSignRefresh,
         );
-        return res
-            .setCookie('refreshToken', refreshToken, {
-                httpOnly: true,
-                secure: true,
-                sameSite: 'strict',
-                path: '/auth/v1',
-                maxAge: 30 * 24 * 60 * 60,
-            })
+        res.setCookie('refreshToken', refreshToken, refreshTokenOptions())
             .code(200)
             .send({ accessToken });
     });
@@ -44,37 +38,29 @@ const authRoutes = async (app: FastifyInstance) => {
     typedApp.post('/refresh', refreshSchema, async (req, res) => {
         const oldRefreshToken = req.cookies.refreshToken;
         if (!oldRefreshToken) {
-            return res
-                .code(401)
-                .send({ message: 'refreshToken cookie required' });
+            res.code(401).send({ message: 'refreshToken cookie required' });
+        } else {
+            const { accessToken, refreshToken } =
+                await typedApp.authService.refreshToken(
+                    oldRefreshToken,
+                    jwtSignAccess,
+                    jwtSignRefresh,
+                    jwtVerifyRefresh,
+                );
+            res.setCookie('refreshToken', refreshToken, refreshTokenOptions())
+                .code(200)
+                .send({ accessToken });
         }
-        const { accessToken, refreshToken } =
-            await typedApp.authService.refreshToken(
-                oldRefreshToken,
-                jwtSignAccess,
-                jwtSignRefresh,
-                jwtVerifyRefresh,
-            );
-        return res
-            .setCookie('refreshToken', refreshToken, {
-                httpOnly: true,
-                secure: true,
-                sameSite: 'strict',
-                path: '/auth/v1',
-                maxAge: 30 * 24 * 60 * 60,
-            })
-            .code(200)
-            .send({ accessToken });
     });
 
     typedApp.post('/signup', signupSchema, async (req, res) => {
         await typedApp.authService.signup(req.body);
-        return res.code(201).send({ message: 'User created' });
+        res.code(201).send({ message: 'User created' });
     });
     typedApp.post('/verify-email', verifyEmailSchema, async (req, res) => {
         const { token } = req.query;
         await typedApp.authService.verifyEmail({ token });
-        return res.code(200).send({ message: 'Email verified' });
+        res.code(200).send({ message: 'Email verified' });
     });
     typedApp.post(
         '/resend-verification',
@@ -82,7 +68,7 @@ const authRoutes = async (app: FastifyInstance) => {
         async (req, res) => {
             const { email } = req.body;
             await typedApp.authService.resendVerificationEmail({ email });
-            return res.code(200).send({
+            res.code(200).send({
                 message: 'If a user exists, a verification email will be sent',
             });
         },
@@ -93,7 +79,7 @@ const authRoutes = async (app: FastifyInstance) => {
         async (req, res) => {
             const { email } = req.body;
             await typedApp.authService.forgotPassword({ email });
-            return res.code(200).send({
+            res.code(200).send({
                 message:
                     'If a user exists, an email with a reset link will be sent',
             });
@@ -102,7 +88,7 @@ const authRoutes = async (app: FastifyInstance) => {
     typedApp.post('/reset-password', resetPasswordSchema, async (req, res) => {
         const { token, password } = req.body;
         await typedApp.authService.resetPassword({ token, password });
-        return res.code(200).send({ message: 'Password reset completed' });
+        res.code(200).send({ message: 'Password reset completed' });
     });
     typedApp.get('/public-key', publicKeySchema, async (_, res) => {
         res.code(200).send({ publicKey: typedApp.publicKey });
@@ -110,20 +96,29 @@ const authRoutes = async (app: FastifyInstance) => {
     typedApp.patch('/logout', logoutSchema, async (req, res) => {
         const refreshToken = req.cookies.refreshToken;
         if (!refreshToken) {
-            return res.code(204).send(null);
-        }
-        await typedApp.authService.logout(refreshToken, jwtVerifyRefresh);
-        return res
-            .clearCookie('refreshToken', {
+            res.code(204).send(null);
+        } else {
+            await typedApp.authService.logout(refreshToken, jwtVerifyRefresh);
+            res.clearCookie('refreshToken', {
                 path: '/auth/v1',
             })
-            .code(204)
-            .send(null);
+                .code(204)
+                .send(null);
+        }
     });
 
     typedApp.get('/me', meSchema, async (req, res) => {
-        return res.code(200).send(req.user);
+        res.code(200).send(req.user);
     });
 };
 
+function refreshTokenOptions(): CookieSerializeOptions {
+    return {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/auth/v1',
+        maxAge: 30 * 24 * 60 * 60,
+    };
+}
 export default authRoutes;
