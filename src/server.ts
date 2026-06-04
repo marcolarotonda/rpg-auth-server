@@ -39,12 +39,14 @@ async function buildContainer(config: Config): Promise<Container> {
         'utf8',
     );
     const apiPrefix = config.apiPrefix;
+    const frontendUrl = config.frontendUrl;
     return {
         dbContainer,
         userRepo,
         authService,
         publicKey,
         apiPrefix,
+        frontendUrl,
     };
 }
 
@@ -65,10 +67,15 @@ function readConfig(): Config {
     if (!apiPrefix) {
         throw new Error('API_PREFIX missing');
     }
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+        throw new Error('FRONTEND_URL missing');
+    }
     return {
         databaseUrl,
         resendApiKey,
         resendMail,
         apiPrefix,
+        frontendUrl,
     };
 }

@@ -7,6 +7,7 @@ export type Config = {
     resendApiKey: string;
     resendMail: string;
     apiPrefix: string;
+    frontendUrl: string;
 };
 export type Container = {
     dbContainer: DbContainer;
@@ -14,4 +15,5 @@ export type Container = {
     authService: AuthService;
     publicKey: string;
     apiPrefix: string;
+    frontendUrl: string;
 };

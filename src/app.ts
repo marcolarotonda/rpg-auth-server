@@ -5,6 +5,7 @@ import jwt from '@/plugins/jwt.js';
 import swagger from '@/plugins/swagger.js';
 import type { Container } from '@/types.js';
 import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
 import Fastify from 'fastify';
 
 export default function build(container: Container, opts = {}) {
@@ -21,6 +22,11 @@ export default function build(container: Container, opts = {}) {
     app.register(authTokens);
     app.register(errorHandler);
 
+    app.register(cors, {
+        origin: container.frontendUrl,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+        allowedHeaders: ['Authorization', 'Content-Type'],
+    });
     app.register(authRoutes, {
         prefix: container.apiPrefix,
     });

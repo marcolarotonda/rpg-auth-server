@@ -20,6 +20,7 @@ beforeAll(async () => {
         authService: mockAuthService,
         publicKey: 'public-key',
         apiPrefix: apiPrefix,
+        frontendUrl: 'frontendUrl',
     };
 
     app = build(container);
