@@ -16,7 +16,7 @@ import type {
     SignJwtAccess,
     SignJwtRefresh,
     SignupBody,
-    VerifyEmailQuery,
+    VerifyEmailBody,
     VerifyJwtRefresh,
 } from '@/auth/auth.types.js';
 import type { UserWithRoles } from '@/db/types.js';
@@ -77,7 +77,7 @@ export function createAuthService(
             await mailService.sendVerificationMail(email, rawToken);
         },
         verifyEmail: async (
-            verifyEmailInput: VerifyEmailQuery,
+            verifyEmailInput: VerifyEmailBody,
         ): Promise<void> => {
             const rawToken = verifyEmailInput.token;
             const hashedToken = encryptToken(rawToken);

@@ -4,7 +4,7 @@ import type {
     ResendVerificationBodySchema,
     ResetPasswordBodySchema,
     SignupBodySchema,
-    VerifyEmailQuerySchema,
+    VerifyEmailBodySchema,
 } from '@/auth/auth.schema.js';
 import type Type from 'typebox';
 
@@ -26,7 +26,7 @@ export type VerifyJwtAcces = (token: string) => JwtAccessClaims;
 
 export type LoginBody = Type.Static<typeof LoginBodySchema>;
 export type SignupBody = Type.Static<typeof SignupBodySchema>;
-export type VerifyEmailQuery = Type.Static<typeof VerifyEmailQuerySchema>;
+export type VerifyEmailBody = Type.Static<typeof VerifyEmailBodySchema>;
 export type ResendVerificationBody = Type.Static<
     typeof ResendVerificationBodySchema
 >;
@@ -49,7 +49,7 @@ export type AuthService = {
         jwtSignRefresh: SignJwtRefresh,
     ) => Promise<LoginResponse>;
     signup: (signupInput: SignupBody) => Promise<void>;
-    verifyEmail: (verifyEmailInput: VerifyEmailQuery) => Promise<void>;
+    verifyEmail: (verifyEmailInput: VerifyEmailBody) => Promise<void>;
     resendVerificationEmail: (
         resendVerificationEmailInput: ResendVerificationBody,
     ) => Promise<void>;

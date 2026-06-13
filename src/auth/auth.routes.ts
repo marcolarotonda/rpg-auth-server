@@ -58,7 +58,7 @@ const authRoutes = async (app: FastifyInstance) => {
         res.code(201).send({ message: 'User created' });
     });
     typedApp.post('/verify-email', verifyEmailSchema, async (req, res) => {
-        const { token } = req.query;
+        const { token } = req.body;
         await typedApp.authService.verifyEmail({ token });
         res.code(200).send({ message: 'Email verified' });
     });

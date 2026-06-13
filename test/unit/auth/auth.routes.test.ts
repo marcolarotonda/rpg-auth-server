@@ -157,7 +157,7 @@ describe('verify email', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/verify-email'),
-            query: { token: token },
+            body: { token: token },
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ message: 'Email verified' });
@@ -167,11 +167,11 @@ describe('verify email', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/verify-email'),
-            query: { token: token },
+            body: { token: token },
         });
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
-            message: 'querystring/token must NOT have fewer than 64 characters',
+            message: 'body/token must NOT have fewer than 64 characters',
         });
     });
     it('400 when token lentgh > 64', async () => {
@@ -179,11 +179,11 @@ describe('verify email', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/verify-email'),
-            query: { token: token },
+            body: { token: token },
         });
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
-            message: 'querystring/token must NOT have more than 64 characters',
+            message: 'body/token must NOT have more than 64 characters',
         });
     });
     it('404 when token not found', async () => {
@@ -194,7 +194,7 @@ describe('verify email', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/verify-email'),
-            query: { token: token },
+            body: { token: token },
         });
         expect(response.statusCode).toBe(404);
         expect(response.json()).toEqual({
@@ -209,7 +209,7 @@ describe('verify email', () => {
         const response = await app.inject({
             method: 'POST',
             url: apiUrl('/verify-email'),
-            query: { token: token },
+            body: { token: token },
         });
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
