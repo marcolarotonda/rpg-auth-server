@@ -30,6 +30,7 @@ async function buildContainer(config: Config): Promise<Container> {
     const userRepo = createUserRepo(dbContainer.db);
     const resend = new Resend(config.resendApiKey);
     const emailService = createMailService({
+        frontendUrl: config.frontendUrl,
         resendClient: resend,
         from: config.resendMail,
     });

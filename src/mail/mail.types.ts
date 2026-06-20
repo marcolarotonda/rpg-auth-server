@@ -6,6 +6,7 @@ export type MailService = {
 };
 
 export type MailOptions = {
+    frontendUrl: string;
     resendClient: Resend;
     from: string;
 };

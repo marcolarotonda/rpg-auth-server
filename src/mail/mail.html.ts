@@ -1,4 +1,4 @@
-export const buildVerificationMail = (token: string) => {
+export const buildVerificationMail = (token: string, frontendUrl: string) => {
     return `
     <h2>Verify your email</h2>
 
@@ -11,7 +11,7 @@ export const buildVerificationMail = (token: string) => {
     </p>
 
     <p>
-      <a href="https://old-world-manager/auth/v1/verify-email?token=${token}">
+      <a href="${frontendUrl}/verify-email?token=${token}">
         Verify email
       </a>
     </p>
@@ -21,7 +21,7 @@ export const buildVerificationMail = (token: string) => {
     </p>
     `;
 };
-export const buildResetPasswordMail = (token: string) => {
+export const buildResetPasswordMail = (token: string, frontendUrl: string) => {
     return `
     <h2>Reset your password</h2>
 
@@ -34,7 +34,7 @@ export const buildResetPasswordMail = (token: string) => {
     </p>
 
     <p>
-      <a href="https://old-world-manager/auth/v1/reset-password?token=${token}">
+      <a href="${frontendUrl}/reset-password?token=${token}">
         Reset password
       </a>
     </p>

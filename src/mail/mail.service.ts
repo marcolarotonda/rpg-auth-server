@@ -14,7 +14,7 @@ export function createMailService(options: MailOptions): MailService {
                 from: options.from,
                 to: to,
                 subject: 'Verify your email',
-                html: buildVerificationMail(token),
+                html: buildVerificationMail(token, options.frontendUrl),
             });
         },
         sendPasswordResetToken: async (
@@ -25,7 +25,7 @@ export function createMailService(options: MailOptions): MailService {
                 from: options.from,
                 to: to,
                 subject: 'Reset your password',
-                html: buildResetPasswordMail(token),
+                html: buildResetPasswordMail(token, options.frontendUrl),
             });
         },
     };
