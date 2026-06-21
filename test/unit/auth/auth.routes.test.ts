@@ -4,6 +4,7 @@ import {
     EmailVerifyTokenExpiredError,
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
+    PasswordResetTokenInvalidError,
     RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import type { Container } from '@/types.js';
@@ -315,6 +316,20 @@ describe('reset-password', async () => {
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
             message: 'body/token must NOT have fewer than 64 characters',
+        });
+    });
+    it('404 when PasswordResetTokenInvalidError', async () => {
+        mockAuthService.resetPassword.mockRejectedValue(
+            new PasswordResetTokenInvalidError('token'),
+        );
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/reset-password'),
+            body: { token: 'x'.repeat(64), password: 'new-password' },
+        });
+        expect(response.statusCode).toBe(404);
+        expect(response.json()).toEqual({
+            message: 'token token expired or already used',
         });
     });
 });

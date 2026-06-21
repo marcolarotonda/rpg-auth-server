@@ -3,6 +3,7 @@ import {
     EmailVerifyTokenExpiredError,
     EmailVerifyTokenNotFoundError,
     InvalidCredentialsError,
+    PasswordResetTokenInvalidError,
     RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
 import type { FastifyInstance } from 'fastify';
@@ -36,7 +37,10 @@ export default fp(async (app: FastifyInstance) => {
             });
         }
 
-        if (err instanceof EmailVerifyTokenNotFoundError) {
+        if (
+            err instanceof EmailVerifyTokenNotFoundError ||
+            err instanceof PasswordResetTokenInvalidError
+        ) {
             return res.code(404).send({
                 message: err.message,
             });
