@@ -57,11 +57,13 @@ const authRoutes = async (app: FastifyInstance) => {
         await typedApp.authService.signup(req.body);
         res.code(201).send({ message: 'User created' });
     });
+
     typedApp.post('/verify-email', verifyEmailSchema, async (req, res) => {
         const { token } = req.body;
         await typedApp.authService.verifyEmail({ token });
         res.code(200).send({ message: 'Email verified' });
     });
+
     typedApp.post(
         '/resend-verification',
         resendVerificationSchema,
@@ -73,6 +75,7 @@ const authRoutes = async (app: FastifyInstance) => {
             });
         },
     );
+
     typedApp.post(
         '/forgot-password',
         forgotPasswordSchema,
@@ -85,14 +88,17 @@ const authRoutes = async (app: FastifyInstance) => {
             });
         },
     );
+
     typedApp.post('/reset-password', resetPasswordSchema, async (req, res) => {
         const { token, password } = req.body;
         await typedApp.authService.resetPassword({ token, password });
         res.code(200).send({ message: 'Password reset completed' });
     });
+
     typedApp.get('/public-key', publicKeySchema, async (_, res) => {
         res.code(200).send({ publicKey: typedApp.publicKey });
     });
+
     typedApp.patch('/logout', logoutSchema, async (req, res) => {
         const refreshToken = req.cookies.refreshToken;
         if (!refreshToken) {
