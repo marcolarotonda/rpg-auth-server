@@ -3,6 +3,7 @@ import type { DbContainer } from '@/db/types.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
 
 export type Config = {
+    serverPort: number;
     databaseUrl: string;
     resendApiKey: string;
     resendMail: string;

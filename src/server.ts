@@ -16,7 +16,7 @@ const start = async () => {
         logger: { level: 'info', transport: { target: 'pino-pretty' } },
     });
     try {
-        await app.listen({ port: 3000 });
+        await app.listen({ port: config.serverPort });
     } catch (err) {
         app.log.error(err);
         process.exit(1);
@@ -52,6 +52,17 @@ async function buildContainer(config: Config): Promise<Container> {
 }
 
 function readConfig(): Config {
+    const serverPortString = process.env.SERVER_PORT;
+    let serverPort;
+    if (
+        !serverPortString ||
+        !Number.isInteger(Number.parseInt(serverPortString))
+    ) {
+        serverPort = 3000;
+    } else {
+        serverPort = Number.parseInt(serverPortString);
+    }
+
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) {
         throw new Error('DATABASE_URL missing');
@@ -73,6 +84,7 @@ function readConfig(): Config {
         throw new Error('FRONTEND_URL missing');
     }
     return {
+        serverPort,
         databaseUrl,
         resendApiKey,
         resendMail,
