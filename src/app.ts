@@ -18,7 +18,10 @@ export default function build(container: Container, opts = {}) {
 
     app.register(swagger);
     app.register(cookie);
-    app.register(jwt);
+    app.register(jwt, {
+        privateKey: container.privateKey,
+        publicKey: container.publicKey,
+    });
     app.register(authTokens);
     app.register(errorHandler);
 

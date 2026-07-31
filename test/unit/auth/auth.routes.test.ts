@@ -9,9 +9,15 @@ import {
 } from '@/auth/auth.errors.js';
 import type { Container } from '@/types.js';
 import type { FastifyInstance } from 'fastify';
+import { generateKeyPairSync } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let app: FastifyInstance;
+const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
 
 const apiPrefix = 'api-prefix';
 beforeAll(async () => {
@@ -19,7 +25,8 @@ beforeAll(async () => {
         dbContainer: {} as Container['dbContainer'],
         userRepo: {} as Container['userRepo'],
         authService: mockAuthService,
-        publicKey: 'public-key',
+        publicKey: publicKey,
+        privateKey: privateKey,
         apiPrefix: apiPrefix,
         frontendUrl: 'frontendUrl',
     };
@@ -340,7 +347,7 @@ describe('public-key', () => {
             url: apiUrl('/public-key'),
         });
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual({ publicKey: 'public-key' });
+        expect(response.json()).toEqual({ publicKey: publicKey });
     });
 });
 describe('refresh', () => {

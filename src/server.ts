@@ -35,8 +35,12 @@ async function buildContainer(config: Config): Promise<Container> {
         from: config.resendMail,
     });
     const authService = createAuthService(userRepo, emailService);
+    const privateKey = await fs.readFile(
+        path.join(process.cwd(), config.pathPrivateKey),
+        'utf8',
+    );
     const publicKey = await fs.readFile(
-        path.join(process.cwd(), 'certs/public.key'),
+        path.join(process.cwd(), config.pathPublicKey),
         'utf8',
     );
     const apiPrefix = config.apiPrefix;
@@ -46,6 +50,7 @@ async function buildContainer(config: Config): Promise<Container> {
         userRepo,
         authService,
         publicKey,
+        privateKey,
         apiPrefix,
         frontendUrl,
     };
@@ -63,6 +68,14 @@ function readConfig(): Config {
         serverPort = Number.parseInt(serverPortString);
     }
 
+    const pathPrivateKey = process.env.PATH_PRIVATE_KEY;
+    if (!pathPrivateKey) {
+        throw new Error('PATH_PRIVATE_KEY is missing');
+    }
+    const pathPublicKey = process.env.PATH_PUBLIC_KEY;
+    if (!pathPublicKey) {
+        throw new Error('PATH_PUBLIC_KEY is missing');
+    }
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) {
         throw new Error('DATABASE_URL missing');
@@ -90,5 +103,7 @@ function readConfig(): Config {
         resendMail,
         apiPrefix,
         frontendUrl,
+        pathPrivateKey,
+        pathPublicKey,
     };
 }

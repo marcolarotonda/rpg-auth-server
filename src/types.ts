@@ -9,11 +9,14 @@ export type Config = {
     resendMail: string;
     apiPrefix: string;
     frontendUrl: string;
+    pathPrivateKey: string;
+    pathPublicKey: string;
 };
 export type Container = {
     dbContainer: DbContainer;
     userRepo: UserRepo;
     authService: AuthService;
+    privateKey: string;
     publicKey: string;
     apiPrefix: string;
     frontendUrl: string;
