@@ -29,6 +29,7 @@ export default function build(container: Container, opts = {}) {
         origin: container.frontendUrl,
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
         allowedHeaders: ['Authorization', 'Content-Type'],
+        credentials: true,
     });
     app.register(authRoutes, {
         prefix: container.apiPrefix,
