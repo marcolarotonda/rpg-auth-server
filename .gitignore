@@ -4,3 +4,4 @@ certs
 node_modules
 coverage
 todo.txt
+dist
