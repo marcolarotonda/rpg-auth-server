@@ -7,7 +7,9 @@ import {
     PasswordResetTokenInvalidError,
     RefreshTokenInvalidError,
 } from '@/auth/auth.errors.js';
+import { ACCESS_TOKEN_TYP, JWT_ISSUER } from '@/plugins/jwt.js';
 import type { Container } from '@/types.js';
+import type { FastifyJWT } from '@fastify/jwt';
 import type { FastifyInstance } from 'fastify';
 import { generateKeyPairSync } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -417,6 +419,27 @@ describe('logout', () => {
         expect(mockAuthService.logout).not.toHaveBeenCalled();
     });
 });
+const jwtClaims = {
+    userId: 'user-id',
+    email: 'user@mail.com',
+    roles: ['user'],
+};
+/**
+ * Signs a token that signAccessToken would never produce: the cast skips the FastifyJWT payload
+ * type on purpose, to check that the verifiers reject it. `iss: null` leaves `iss` out.
+ */
+function forge(
+    payload: object,
+    {
+        iss = JWT_ISSUER,
+        typ = ACCESS_TOKEN_TYP,
+    }: { iss?: string | null; typ?: string } = {},
+): string {
+    return app.jwt.sign(payload as FastifyJWT['payload'], {
+        ...(iss !== null && { iss }),
+        header: { alg: 'RS256', typ },
+    });
+}
 describe('me', () => {
     it('400 when missing jwt token', async () => {
         const response = await app.inject({
@@ -437,12 +460,7 @@ describe('me', () => {
         expect(response.statusCode).toBe(401);
     });
     it('200 when valid jwt token', async () => {
-        const jwtClaims = {
-            userId: 'user-id',
-            email: 'user@mail.com',
-            roles: ['user'],
-        };
-        const token = app.jwt.sign(jwtClaims);
+        const token = app.signAccessToken(jwtClaims);
         const response = await app.inject({
             method: 'GET',
             url: apiUrl('/me'),
@@ -450,5 +468,76 @@ describe('me', () => {
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual(jwtClaims);
+    });
+    it.each([
+        ['a refresh token', () => app.signRefreshToken('user-id', 'jti')],
+        [
+            'a token with the default JWT typ',
+            () => forge(jwtClaims, { typ: 'JWT' }),
+        ],
+        [
+            'a token of another issuer',
+            () => forge(jwtClaims, { iss: 'someone-else' }),
+        ],
+        ['a token without issuer', () => forge(jwtClaims, { iss: null })],
+        [
+            'a token without roles',
+            () =>
+                forge({
+                    userId: 'user-id',
+                    email: 'user@mail.com',
+                }),
+        ],
+    ])('401 with %s', async (_, sign) => {
+        const response = await app.inject({
+            method: 'GET',
+            url: apiUrl('/me'),
+            headers: { authorization: `Bearer ${sign()}` },
+        });
+        expect(response.statusCode).toBe(401);
+    });
+});
+describe('refresh token verification', () => {
+    const refreshClaims = { sub: 'user-id', jti: 'jti' };
+    /** Runs the real verifier the routes hand to the auth service. */
+    function verifyInService() {
+        mockAuthService.refreshToken.mockImplementation(
+            async (token, _signAccess, _signRefresh, verify) => {
+                verify(token);
+                return { accessToken: 'access', refreshToken: 'refresh' };
+            },
+        );
+    }
+    it('accepts a refresh token', async () => {
+        verifyInService();
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/refresh'),
+            cookies: { refreshToken: app.signRefreshToken('user-id', 'jti') },
+        });
+        expect(response.statusCode).toBe(200);
+    });
+    it.each([
+        ['an access token', () => app.signAccessToken(jwtClaims)],
+        ['a malformed token', () => 'not-a-jwt'],
+        [
+            'a refresh token of another issuer',
+            () => forge(refreshClaims, { typ: 'JWT', iss: 'someone-else' }),
+        ],
+        [
+            'a refresh token without issuer',
+            () => forge(refreshClaims, { typ: 'JWT', iss: null }),
+        ],
+    ])('401 with %s', async (_, sign) => {
+        verifyInService();
+        const response = await app.inject({
+            method: 'POST',
+            url: apiUrl('/refresh'),
+            cookies: { refreshToken: sign() },
+        });
+        expect(response.statusCode).toBe(401);
+        expect(response.json()).toEqual({
+            message: 'refresh token is invalid',
+        });
     });
 });

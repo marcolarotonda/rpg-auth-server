@@ -152,7 +152,7 @@ export function createAuthService(
             const jti = jwtVerifyRefresh(token).jti;
             const email = await userRepo.getUserEmailByRefreshToken(jti);
             if (!email) {
-                throw new RefreshTokenInvalidError(token);
+                throw new RefreshTokenInvalidError(jti);
             }
             await userRepo.revokeRefreshToken(jti);
             const user = await userRepo.getUserByEmailAndByVerified(
@@ -160,7 +160,7 @@ export function createAuthService(
                 true,
             );
             if (!user) {
-                throw new RefreshTokenInvalidError(token);
+                throw new RefreshTokenInvalidError(jti);
             }
             const dto = toJwtClaims(user);
             const accessToken = jwtSignAccess(dto);

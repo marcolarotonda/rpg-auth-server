@@ -321,13 +321,11 @@ describe('refresh', () => {
             JSON.stringify({
                 sub: userId,
                 jti: jti,
-                type: 'refresh',
             });
         const jwtVerifyRefresh = (token: string) =>
             JSON.parse(token) as {
                 sub: string;
                 jti: string;
-                type: 'refresh';
             };
         const loginResponse = await authService.login(
             { email: 'email@mail.com', password: 'password' },
@@ -393,13 +391,11 @@ describe('logout', () => {
             JSON.stringify({
                 sub: userId,
                 jti: jti,
-                type: 'refresh',
             });
         const jwtVerifyRefresh = (token: string) =>
             JSON.parse(token) as {
                 sub: string;
                 jti: string;
-                type: 'refresh';
             };
         const loginResponse = await authService.login(
             { email: 'email@mail.com', password: 'password' },

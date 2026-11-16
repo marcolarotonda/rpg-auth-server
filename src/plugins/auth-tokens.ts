@@ -1,4 +1,9 @@
 import type { JwtAccessClaims } from '@/auth/auth.types.js';
+import {
+    ACCESS_TOKEN_TYP,
+    JWT_ISSUER,
+    REFRESH_TOKEN_TYP,
+} from '@/plugins/jwt.js';
 import fp from 'fastify-plugin';
 
 export default fp(async (app) => {
@@ -6,7 +11,8 @@ export default fp(async (app) => {
         return app.jwt.sign(payload, {
             expiresIn: '15m',
             algorithm: 'RS256',
-            iss: 'old-world-authenticator',
+            iss: JWT_ISSUER,
+            header: { alg: 'RS256', typ: ACCESS_TOKEN_TYP },
         });
     });
     app.decorate('signRefreshToken', (userId: string, jti: string) => {
@@ -14,12 +20,12 @@ export default fp(async (app) => {
             {
                 sub: userId,
                 jti: jti,
-                type: 'refresh',
             },
             {
                 expiresIn: '30d',
                 algorithm: 'RS256',
-                iss: 'old-world-authenticator',
+                iss: JWT_ISSUER,
+                header: { alg: 'RS256', typ: REFRESH_TOKEN_TYP },
             },
         );
     });

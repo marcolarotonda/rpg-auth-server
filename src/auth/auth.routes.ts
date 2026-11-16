@@ -1,3 +1,4 @@
+import { RefreshTokenInvalidError } from '@/auth/auth.errors.js';
 import {
     forgotPasswordSchema,
     loginSchema,
@@ -11,6 +12,7 @@ import {
     verifyEmailSchema,
 } from '@/auth/auth.schema.js';
 import type { JwtAccessClaims, JwtRefreshClaims } from '@/auth/auth.types.js';
+import { JWT_VERIFY_OPTIONS, REFRESH_TOKEN_TYP } from '@/plugins/jwt.js';
 import type { CookieSerializeOptions } from '@fastify/cookie';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance } from 'fastify';
@@ -21,8 +23,18 @@ const authRoutes = async (app: FastifyInstance) => {
         typedApp.signAccessToken(payload);
     const jwtSignRefresh = (userId: string, jti: string) =>
         typedApp.signRefreshToken(userId, jti);
-    const jwtVerifyRefresh = (token: string) =>
-        typedApp.jwt.verify<JwtRefreshClaims>(token);
+    /** Accepts only refresh tokens: an access token or a forged one is a 401, not a 500. */
+    const jwtVerifyRefresh = (token: string): JwtRefreshClaims => {
+        try {
+            return typedApp.jwt.verify<JwtRefreshClaims>(token, {
+                ...JWT_VERIFY_OPTIONS,
+                checkTyp: REFRESH_TOKEN_TYP,
+                requiredClaims: ['iss', 'sub', 'jti'],
+            });
+        } catch {
+            throw new RefreshTokenInvalidError();
+        }
+    };
 
     typedApp.post('/login', loginSchema, async (req, res) => {
         const { accessToken, refreshToken } = await typedApp.authService.login(

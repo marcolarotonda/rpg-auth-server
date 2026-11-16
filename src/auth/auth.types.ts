@@ -19,7 +19,6 @@ export type SignJwtRefresh = (userId: string, jti: string) => string;
 export type JwtRefreshClaims = {
     sub: string;
     jti: string;
-    type: 'refresh';
 };
 export type VerifyJwtRefresh = (token: string) => JwtRefreshClaims;
 export type VerifyJwtAcces = (token: string) => JwtAccessClaims;

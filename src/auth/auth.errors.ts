@@ -34,8 +34,12 @@ export class PasswordResetTokenInvalidError extends Error {
 }
 
 export class RefreshTokenInvalidError extends Error {
-    constructor(jti: string) {
-        super(`refresh token ${jti} is invalid`);
+    constructor(jti?: string) {
+        super(
+            jti
+                ? `refresh token ${jti} is invalid`
+                : 'refresh token is invalid',
+        );
         this.name = 'RefreshTokenInvalidError';
     }
 }
