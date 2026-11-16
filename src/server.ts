@@ -3,6 +3,7 @@ import { createAuthService } from '@/auth/auth.service.js';
 import { createDb } from '@/db/db.js';
 import { createUserRepo } from '@/db/user.repo.js';
 import { createMailService } from '@/mail/mail.service.js';
+import { registerGracefulShutdown } from '@/shutdown.js';
 import type { Config, Container } from '@/types.js';
 import 'dotenv/config';
 import fs from 'node:fs/promises';
@@ -15,12 +16,16 @@ const start = async () => {
     const app = build(container, {
         logger: { level: 'info', transport: { target: 'pino-pretty' } },
     });
+    app.addHook('onClose', async () => {
+        await container.dbContainer.pool.end();
+    });
     try {
         await app.listen({ port: config.serverPort });
     } catch (err) {
         app.log.error(err);
         process.exit(1);
     }
+    registerGracefulShutdown(app);
 };
 
 await start();
