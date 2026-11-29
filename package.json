@@ -8,7 +8,8 @@
         "test:coverage": "vitest run --coverage",
         "format": "prettier . --write",
         "lint": "eslint . --fix",
-        "db:seed": "tsx src/db/seed/index.ts"
+        "db:seed": "tsx src/db/seed/index.ts",
+        "db:init": "tsx src/db/init.ts"
     },
     "dependencies": {
         "@fastify/cookie": "^11.0.2",
