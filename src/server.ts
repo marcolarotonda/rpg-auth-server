@@ -20,7 +20,11 @@ const start = async () => {
         await container.dbContainer.pool.end();
     });
     try {
-        await app.listen({ port: config.serverPort });
+        // HOST=0.0.0.0 in containers (compose.yaml); localhost otherwise, behind Nginx in production
+        await app.listen({
+            port: config.serverPort,
+            host: process.env.HOST ?? 'localhost',
+        });
     } catch (err) {
         app.log.error(err);
         process.exit(1);
