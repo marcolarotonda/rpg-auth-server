@@ -6,10 +6,19 @@ import { inArray } from 'drizzle-orm';
 export const DEMO_PASSWORD = 'demo-password';
 
 // 'user' is the role every registration gets; 'youtube-stream-control' lets the
-// master control the shared music
+// master control the shared music.
+// Fixed user ids: the game backends' demo data (characters, game roles) refer to them.
 const DEMO_USERS = [
-    { email: 'master@demo.local', roles: ['user', 'youtube-stream-control'] },
-    { email: 'player@demo.local', roles: ['user'] },
+    {
+        userId: 'a0000000-0000-4000-8000-000000000001',
+        email: 'master@demo.local',
+        roles: ['user', 'youtube-stream-control'],
+    },
+    {
+        userId: 'a0000000-0000-4000-8000-000000000002',
+        email: 'player@demo.local',
+        roles: ['user'],
+    },
 ];
 
 /** Verified users for local development: they can log in without any email. */
@@ -20,6 +29,7 @@ export async function seedDemoUsers(container: DbContainer) {
             const [inserted] = await tx
                 .insert(users)
                 .values({
+                    userId: demoUser.userId,
                     email: demoUser.email,
                     passwordHash,
                     emailVerified: true,

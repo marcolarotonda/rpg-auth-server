@@ -1,11 +1,11 @@
-// Prepares a development environment (Docker image, rpg-platform's setup.sh):
+// Prepares a development environment:
 // - creates the JWT key pair if missing
 // - applies the schema if the database has no tables
 // - adds the account roles
-// - with SEED_DEMO_USERS=true, adds the demo users when the schema was just applied
+// - with SEED_DEMO=true, adds the demo users when the schema was just applied
 // Not meant for production.
 import { createDb } from '@/db/db.js';
-import { seedDemoUsers } from '@/db/seed/demo-users.js';
+import { seedDemoUsers } from '@/db/demo/users.js';
 import { seedRoles } from '@/db/seed/roles.js';
 import type { DbContainer } from '@/db/types.js';
 import 'dotenv/config';
@@ -69,7 +69,7 @@ async function init() {
             console.log('Empty database: schema applied');
         }
         await seedRoles(container);
-        if (schemaApplied && process.env.SEED_DEMO_USERS === 'true') {
+        if (schemaApplied && process.env.SEED_DEMO === 'true') {
             await seedDemoUsers(container);
         }
     } finally {
