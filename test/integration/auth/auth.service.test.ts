@@ -31,6 +31,8 @@ import {
     vi,
 } from 'vitest';
 
+import { TEST_IMAGES } from '../images.js';
+
 let container: StartedPostgreSqlContainer;
 let db: NodePgDatabase<typeof schema>;
 let userRepo: UserRepo;
@@ -45,7 +47,7 @@ const mockMailService = {
     sendPasswordResetToken: vi.fn(),
 };
 beforeAll(async () => {
-    container = await new PostgreSqlContainer('postgres:17')
+    container = await new PostgreSqlContainer(TEST_IMAGES.postgres)
         .withDatabase('authentication')
         .withUsername('postgres')
         .withPassword('password')

@@ -7,6 +7,8 @@ export default defineConfig({
 
         globals: true,
 
+        globalSetup: ['./test/global-setup.ts'],
+
         coverage: {
             reportOnFailure: true,
 
