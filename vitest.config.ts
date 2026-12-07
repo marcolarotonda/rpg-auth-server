@@ -9,6 +9,10 @@ export default defineConfig({
 
         globalSetup: ['./test/global-setup.ts'],
 
+        // beforeAll hooks start a PostgreSQL container: the 10s default is too tight on
+        // a busy CI runner
+        hookTimeout: 30_000,
+
         coverage: {
             reportOnFailure: true,
 
