@@ -8,6 +8,7 @@ import {
 import { createAuthService } from '@/auth/auth.service.js';
 import type { AuthService } from '@/auth/auth.types.js';
 import { createDb } from '@/db/db.js';
+import { runMigrations } from '@/db/migrate.js';
 import * as schema from '@/db/schema.js';
 import { seedRoles } from '@/db/seed/roles.js';
 import { createUserRepo } from '@/db/user.repo.js';
@@ -16,9 +17,8 @@ import {
     PostgreSqlContainer,
     StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import fs from 'node:fs/promises';
 import type { Pool } from 'pg';
 import {
     afterAll,
@@ -39,9 +39,6 @@ let userRepo: UserRepo;
 let authService: AuthService;
 let pool: Pool;
 
-const schemaSql = await fs.readFile('test/sql/init.sql', 'utf8');
-const cleanupSql = await fs.readFile('test/sql/drop.sql', 'utf8');
-
 const mockMailService = {
     sendVerificationMail: vi.fn<(to: string, token: string) => Promise<void>>(),
     sendPasswordResetToken: vi.fn(),
@@ -57,6 +54,8 @@ beforeAll(async () => {
     const created = createDb(container.getConnectionUri());
     db = created.db;
     pool = created.pool;
+    // the same migrations as development and production
+    await runMigrations(db);
 
     userRepo = createUserRepo(db);
     authService = createAuthService(userRepo, mockMailService);
@@ -69,12 +68,14 @@ afterAll(async () => {
 
 beforeEach(async () => {
     vi.clearAllMocks();
-    await db.execute(schemaSql);
     await seedRoles({ db, pool });
 });
 
 afterEach(async () => {
-    await db.execute(cleanupSql);
+    // empty every table, ids from 1 again: each test starts from the same state
+    await db.execute(
+        sql`TRUNCATE users, roles, user_roles, email_verification_tokens, password_reset_tokens, refresh_tokens RESTART IDENTITY CASCADE`,
+    );
     vi.useRealTimers();
 });
 

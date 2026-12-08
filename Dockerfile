@@ -24,5 +24,7 @@ ENV HOST=0.0.0.0
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY --from=build /app/dist ./dist
+# SQL migrations, applied by the server at startup
+COPY --from=build /app/drizzle ./drizzle
 EXPOSE 3000
 CMD ["node", "dist/src/server.js"]

@@ -1,15 +1,15 @@
 // Prepares a development environment:
 // - creates the JWT key pair if missing
-// - applies the schema if the database has no tables
+// - applies the pending migrations (all of them on an empty database)
 // - adds the account roles
-// - with SEED_DEMO=true, adds the demo users when the schema was just applied
-// Not meant for production.
+// - with SEED_DEMO=true, adds the demo users when the database was empty
+// Not meant for production: there the server applies the migrations at startup.
 import { createDb } from '@/db/db.js';
 import { seedDemoUsers } from '@/db/demo/users.js';
+import { runMigrations } from '@/db/migrate.js';
 import { seedRoles } from '@/db/seed/roles.js';
 import type { DbContainer } from '@/db/types.js';
 import 'dotenv/config';
-import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,19 +37,6 @@ async function hasTables(container: DbContainer): Promise<boolean> {
     return rows[0]!.n > 0;
 }
 
-function pushSchema() {
-    try {
-        // --force: the database is empty, there is no data to lose
-        execFileSync('npx', ['drizzle-kit', 'push', '--force'], {
-            stdio: 'pipe',
-        });
-    } catch (err) {
-        const { stdout, stderr } = err as { stdout?: Buffer; stderr?: Buffer };
-        console.error(stdout?.toString(), stderr?.toString());
-        throw err;
-    }
-}
-
 async function init() {
     const databaseUrl = process.env.DATABASE_URL;
     const privateKeyPath = process.env.PATH_PRIVATE_KEY;
@@ -63,13 +50,11 @@ async function init() {
 
     const container = createDb(databaseUrl);
     try {
-        const schemaApplied = !(await hasTables(container));
-        if (schemaApplied) {
-            pushSchema();
-            console.log('Empty database: schema applied');
-        }
+        const wasEmpty = !(await hasTables(container));
+        await runMigrations(container.db);
+        console.log('Migrations applied');
         await seedRoles(container);
-        if (schemaApplied && process.env.SEED_DEMO === 'true') {
+        if (wasEmpty && process.env.SEED_DEMO === 'true') {
             await seedDemoUsers(container);
         }
     } finally {

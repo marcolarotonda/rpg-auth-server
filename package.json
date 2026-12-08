@@ -9,7 +9,8 @@
         "format": "prettier . --write",
         "lint": "eslint . --fix",
         "db:seed": "tsx src/db/seed/index.ts",
-        "db:init": "tsx src/db/init.ts"
+        "db:init": "tsx src/db/init.ts",
+        "db:generate": "drizzle-kit generate"
     },
     "dependencies": {
         "@fastify/cookie": "^11.0.2",

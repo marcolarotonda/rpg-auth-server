@@ -1,6 +1,7 @@
 import build from '@/app.js';
 import { createAuthService } from '@/auth/auth.service.js';
 import { createDb } from '@/db/db.js';
+import { runMigrations } from '@/db/migrate.js';
 import { createUserRepo } from '@/db/user.repo.js';
 import { createMailService } from '@/mail/mail.service.js';
 import { registerGracefulShutdown } from '@/shutdown.js';
@@ -20,6 +21,9 @@ const start = async () => {
         await container.dbContainer.pool.end();
     });
     try {
+        // the schema changes ship with the code: apply the pending ones before serving
+        await runMigrations(container.dbContainer.db);
+        app.log.info('Database migrations applied');
         // HOST=0.0.0.0 in containers (compose.yaml); localhost otherwise, behind Nginx in production
         await app.listen({
             port: config.serverPort,
