@@ -1,17 +1,16 @@
 import { relations } from 'drizzle-orm';
 import {
+    bigint,
     boolean,
-    integer,
     pgTable,
-    serial,
     timestamp,
-    uniqueIndex,
+    unique,
     uuid,
     varchar,
 } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
-    id: serial().primaryKey(),
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     userId: uuid('user_id').notNull().defaultRandom().unique(),
     email: varchar({ length: 32 }).notNull().unique(),
     emailVerified: boolean('email_verified').notNull().default(false),
@@ -25,29 +24,29 @@ export const users = pgTable('users', {
 });
 
 export const roles = pgTable('roles', {
-    id: serial().primaryKey(),
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     roleKey: varchar('role_key', { length: 32 }).notNull().unique(),
 });
 
 export const userRoles = pgTable(
     'user_roles',
     {
-        id: serial().primaryKey(),
-        userId: integer('user_id')
+        id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+        userId: bigint('user_id', { mode: 'number' })
             .notNull()
-            .references(() => users.id),
-        roleId: integer('role_id')
+            .references(() => users.id, { onDelete: 'cascade' }),
+        roleId: bigint('role_id', { mode: 'number' })
             .notNull()
-            .references(() => roles.id),
+            .references(() => roles.id, { onDelete: 'cascade' }),
     },
-    (table) => [uniqueIndex('uq_user_role').on(table.userId, table.roleId)],
+    (table) => [unique('uq_user_role').on(table.userId, table.roleId)],
 );
 
 export const emailVerificationTokens = pgTable('email_verification_tokens', {
-    id: serial().primaryKey(),
-    userId: integer('user_id')
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: bigint('user_id', { mode: 'number' })
         .notNull()
-        .references(() => users.id),
+        .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
     expiresAt: timestamp('expires_at').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -55,10 +54,10 @@ export const emailVerificationTokens = pgTable('email_verification_tokens', {
 });
 
 export const passwordResetTokens = pgTable('password_reset_tokens', {
-    id: serial().primaryKey(),
-    userId: integer('user_id')
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: bigint('user_id', { mode: 'number' })
         .notNull()
-        .references(() => users.id),
+        .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: varchar('token_hash', { length: 255 }).notNull().unique(),
     expiresAt: timestamp('expires_at').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -66,10 +65,10 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
 });
 
 export const refreshTokens = pgTable('refresh_tokens', {
-    id: serial().primaryKey(),
-    userId: integer('user_id')
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: bigint('user_id', { mode: 'number' })
         .notNull()
-        .references(() => users.id),
+        .references(() => users.id, { onDelete: 'cascade' }),
     jti: uuid().unique().notNull(),
     revoked: boolean().notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
