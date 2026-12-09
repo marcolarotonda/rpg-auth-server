@@ -10,7 +10,6 @@ import type { AuthService } from '@/auth/auth.types.js';
 import { createDb } from '@/db/db.js';
 import { runMigrations } from '@/db/migrate.js';
 import * as schema from '@/db/schema.js';
-import { seedRoles } from '@/db/seed/roles.js';
 import { createUserRepo } from '@/db/user.repo.js';
 import type { UserRepo } from '@/db/user.repo.types.js';
 import {
@@ -66,17 +65,28 @@ afterAll(async () => {
     await container.stop();
 });
 
-beforeEach(async () => {
+beforeEach(() => {
     vi.clearAllMocks();
-    await seedRoles({ db, pool });
 });
 
 afterEach(async () => {
-    // empty every table, ids from 1 again: each test starts from the same state
+    // empty every table but roles (created by the migrations), ids from 1 again: each test
+    // starts from the same state
     await db.execute(
-        sql`TRUNCATE users, roles, user_roles, email_verification_tokens, password_reset_tokens, refresh_tokens RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE users, user_roles, email_verification_tokens, password_reset_tokens, refresh_tokens RESTART IDENTITY CASCADE`,
     );
     vi.useRealTimers();
+});
+
+describe('migrations', () => {
+    it('create the account roles', async () => {
+        const rows = await db.select().from(schema.roles);
+        expect(rows.map((r) => r.roleKey).sort()).toEqual([
+            'admin',
+            'user',
+            'youtube-stream-control',
+        ]);
+    });
 });
 
 describe('signup', () => {

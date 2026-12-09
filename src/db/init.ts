@@ -1,13 +1,12 @@
 // Prepares a development environment:
 // - creates the JWT key pair if missing
-// - applies the pending migrations (all of them on an empty database)
-// - adds the account roles
+// - applies the pending migrations (all of them on an empty database; they also create the
+//   account roles)
 // - with SEED_DEMO=true, adds the demo users when the database was empty
 // Not meant for production: there the server applies the migrations at startup.
 import { createDb } from '@/db/db.js';
 import { seedDemoUsers } from '@/db/demo/users.js';
 import { runMigrations } from '@/db/migrate.js';
-import { seedRoles } from '@/db/seed/roles.js';
 import type { DbContainer } from '@/db/types.js';
 import 'dotenv/config';
 import { generateKeyPairSync } from 'node:crypto';
@@ -53,7 +52,6 @@ async function init() {
         const wasEmpty = !(await hasTables(container));
         await runMigrations(container.db);
         console.log('Migrations applied');
-        await seedRoles(container);
         if (wasEmpty && process.env.SEED_DEMO === 'true') {
             await seedDemoUsers(container);
         }
