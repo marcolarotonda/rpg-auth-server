@@ -26,5 +26,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY --from=build /app/dist ./dist
 # SQL migrations, applied by the server at startup
 COPY --from=build /app/drizzle ./drizzle
+# JWT keys: a bind mount in production; owned by node so that an empty named volume mounted
+# here (demo bundle) takes this owner and dist/src/db/init.js can create the keys in it
+RUN mkdir certs
 EXPOSE 3000
 CMD ["node", "dist/src/server.js"]

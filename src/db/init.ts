@@ -1,9 +1,11 @@
-// Prepares a development environment:
+// Prepares a development or demo environment (`npm run db:init` in dev,
+// `node dist/src/db/init.js` from the image in the demo bundle):
 // - creates the JWT key pair if missing
 // - applies the pending migrations (all of them on an empty database; they also create the
 //   account roles)
 // - with SEED_DEMO=true, adds the demo users when the database was empty
-// Not meant for production: there the server applies the migrations at startup.
+// Not run in production: there the server applies the migrations at startup and the JWT keys
+// are provided.
 import { createDb } from '@/db/db.js';
 import { seedDemoUsers } from '@/db/demo/users.js';
 import { runMigrations } from '@/db/migrate.js';

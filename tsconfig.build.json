@@ -7,7 +7,6 @@
         "declaration": false,
         "declarationMap": false
     },
-    "include": ["src"],
-    // development only, not shipped
-    "exclude": ["src/db/init.ts", "src/db/demo"]
+    // src/db/init.ts and src/db/demo included: the demo bundle runs them from this image
+    "include": ["src"]
 }
